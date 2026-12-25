@@ -30,7 +30,15 @@
 </defs></svg>
 <div class="motes" aria-hidden="true"></div>
 <header><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="url(#gold)"><path d="M31 58Q6 54 4 25Q28 30 31 58M34 58Q37 30 61 25Q59 54 34 58M32 44Q13 25 32 5Q51 25 32 44"/><path d="M9 4Q10 14 19 15Q10 16 9 26Q8 16 0 15Q8 14 9 4M52 2Q53 11 60 12Q53 13 52 22Q51 13 44 12Q51 11 52 2"/></g><path d="M32 48V17M31 58L13 35M34 58L52 35" fill="none" stroke="#755333" stroke-width="2"/></svg>Лесные чары</div>
-<nav><button id="help" aria-label="Как играть" title="Как играть">?</button><button id="fullscreen" aria-label="На весь экран" title="На весь экран"><svg><use href="#full"/></svg></button></nav></header>
+<nav aria-label="Управление игрой">
+ <div id="gameMenu">
+  <button id="toggleMenu" aria-controls="choices" aria-expanded="false" aria-label="Меню" title="Меню"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9L12 16L19 9"/></svg></button>
+  <div id="choices" hidden>
+   <button id="help" title="Как играть"><span aria-hidden="true">?</span>Как играть</button>
+   <button id="saves" title="Импорт и экспорт сохранений"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h17m-5-5 5 5-5 5M22 17H5m5-5-5 5 5 5"/></svg>Сохранения</button>
+  </div>
+ </div>
+<button id="fullscreen" aria-label="На весь экран" title="На весь экран"><svg><use href="#full"/></svg></button></nav></header>
 <main><aside><section class="panel">
 <div class="level"><h1 id="level"></h1></div>
 <div class="rule"><b></b></div>
@@ -41,6 +49,26 @@
 <div class="frame"><div id="board" role="group" aria-label="Игровое поле 8 на 8"></div>
 <svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg>
 <div id="fx"></div><div id="toast" role="status"></div></div></main>
+<dialog id="transfer" aria-labelledby="transferTitle">
+ <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+ <h1 id="transferTitle">Сохранения</h1>
+ <div id="filesPane">
+  <p>Скачайте файл JSON и откройте его в игре на другом устройстве.</p>
+  <div id="currentCard" class="saveCard"></div>
+  <button id="exportSave" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Экспорт в JSON</button>
+  <button id="importSave" class="secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Импорт из JSON</button>
+  <input id="saveFile" type="file" accept=".json,application/json" hidden>
+  <button id="undoImport" hidden></button>
+  <p class="footnote">Файл обрабатывается на этом устройстве. Прогресс переносится вручную.</p>
+ </div>
+ <div id="previewPane" hidden>
+  <p id="changeNote"></p>
+  <div id="incomingCard" class="saveCard"></div>
+  <p class="footnote">Текущую партию можно будет вернуть в разделе «Сохранения» до следующего импорта.</p>
+  <div class="confirmRow"><button id="cancelLoad" class="secondary">Назад</button><button id="confirmLoad" class="primary">Загрузить</button></div>
+ </div>
+ <div id="transferNotice" role="status" aria-live="polite"></div>
+</dialog>
 <dialog id="guide"><button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
 <h1>Как играть</h1>
  <div id="tabs"><button id="basic" aria-pressed="true">Правила</button><button id="combined" aria-pressed="false">Слияния</button></div>
@@ -57,5 +85,6 @@
 <dialog id="end"><div class="winmark"><svg><use href="#spark"/></svg></div><h1></h1><p></p><button class="primary"></button></dialog>
 <script src="./core.js"></script>
 <script src="./game.js"></script>
+<script src="./saves.js"></script>
 <script src="./ui.js"></script>
 <script src="./offline.js"></script></body></html>

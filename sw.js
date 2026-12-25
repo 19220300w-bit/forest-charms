@@ -1,7 +1,7 @@
 const prefix = 'forest-charms-' + self.registration.scope;
-const cacheName = prefix + 'v2.1.0';
+const cacheName = prefix + 'v2.2.0';
 const files = [
-  './', './index.html', './style.css', './core.js', './game.js', './ui.js', './offline.js',
+  './', './index.html', './style.css', './core.js', './game.js', './saves.js', './ui.js', './offline.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './touch-icon.png',
   './forest.webp', ...Array.from({length: 6}, (_, i) => './piece-' + i + '.webp')
 ];

@@ -3,13 +3,14 @@ const board=$('board'),guide=$('guide'),end=$('end'),key='forest.charms.v1';
 const marks={row:'↔',col:'↕',fly:'✦',rain:'◉',boom:'✹'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=n=>new Promise(res=>setTimeout(res,reduced?0:n));
-let state,selected=-1,busy=false,drag=null,timer;
+let state,backup=null,selected=-1,busy=false,drag=null,timer;
 try{
- const save=JSON.parse(localStorage.getItem(key));
- if(save&&save.state.b.length===64&&save.state.b.every(t=>Number.isInteger(t.c))&&!formations(save.state.b).length){state=save.state}
+ const stored=JSON.parse(localStorage.getItem(key));
+ if(stored?.state)state=validatedState(stored.state);
+ if(stored?.backup)backup=checkedSnapshot(stored.backup);
 }catch{}
 if(!state)state=start(1);
-function save(){try{localStorage.setItem(key,JSON.stringify({state}))}catch{}}
+function save(){try{localStorage.setItem(key,JSON.stringify({state,backup}))}catch{}}
 function toast(msg,duration=2200){
  clearTimeout(timer);$('toast').textContent=msg;$('toast').classList.toggle('show',!!msg);
  timer=setTimeout(()=>$('toast').classList.remove('show'),duration)
@@ -42,7 +43,139 @@ function openGuide(combos){
  if(!guide.open)guide.showModal();
  guide.scrollTop=0;
 }
-$('help').onclick=$('basic').onclick=()=>openGuide(false);
+// The dropdown is a disclosure containing two ordinary, tabbable buttons.
+const mainMenu=$('gameMenu'), menuButton=$('toggleMenu'), choices=$('choices');
+const transfer=$('transfer'), picker=$('saveFile');
+let pending=null, readId=0;
+function setMenu(open) {
+  choices.hidden=!open;
+  menuButton.setAttribute('aria-expanded',String(open));
+}
+menuButton.onclick=()=>setMenu(choices.hidden);
+document.addEventListener('pointerdown',e=>{
+  if(!mainMenu.contains(e.target))setMenu(false);
+});
+document.addEventListener('focusin',e=>{
+  if(!mainMenu.contains(e.target))setMenu(false);
+});
+mainMenu.addEventListener('keydown',e=>{
+  if(e.key==='Escape') {setMenu(false);menuButton.focus()}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp') {
+    e.preventDefault();
+    setMenu(true);
+    const first=e.target===menuButton ? e.key==='ArrowDown' : e.target===$('saves');
+    $(first?'help':'saves').focus();
+  }
+});
+function openChoice(open) {
+  setMenu(false);
+  menuButton.focus({preventScroll:true});
+  if(busy || drag) {toast('Дождитесь конца хода');return}
+  open();
+}
+$('help').onclick=()=>openChoice(()=>openGuide(false));
+
+function saveCard(card, game, time) {
+  const heading=document.createElement('strong');
+  heading.textContent='Уровень '+game.level;
+  const caption=document.createElement('small');
+  caption.textContent=time ? new Date(time).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'}) : 'Текущая партия';
+  const goalsList=document.createElement('div');
+  goalsList.className='saveGoals';
+  for(const g of game.goals) {
+    const item=document.createElement('span');
+    const img=document.createElement('span');
+    img.className='gicon';
+    if(typeof g.id==='number') {
+      const piece=document.createElement('i');
+      piece.className='piece p'+g.id;
+      img.append(piece);
+    } else img.innerHTML=icon(g.id==='bonus'?'spark':g.id);
+    item.append(img,document.createTextNode(g.n+' / '+g.max));
+    item.setAttribute('aria-label',goalName(g)+' '+g.n+' из '+g.max);
+    goalsList.append(item);
+  }
+  card.replaceChildren(heading,caption,goalsList);
+}
+function notice(message='',error=false) {
+  const node=$('transferNotice');
+  node.textContent=message;
+  node.classList.toggle('error',error);
+  if(message) node.scrollIntoView({block:'nearest'});
+}
+function showFiles() {
+  pending=null;
+  readId++;
+  picker.value='';
+  $('filesPane').hidden=false;
+  $('previewPane').hidden=true;
+  $('transferTitle').textContent='Сохранения';
+  $('undoImport').hidden=!backup;
+  if(backup) $('undoImport').textContent='Вернуть предыдущую партию · Уровень '+backup.state.level;
+  saveCard($('currentCard'),state);
+  notice();
+  transfer.scrollTop=0;
+}
+$('saves').onclick=()=>openChoice(()=>{
+  clearChoice();
+  showFiles();
+  transfer.showModal();
+});
+transfer.querySelector('.close').onclick=()=>transfer.close();
+transfer.addEventListener('close',()=>{readId++;pending=null;picker.value=''});
+$('exportSave').onclick=()=>{
+  try { downloadSnapshot(state);notice('Файл подготовлен. Передайте его на другое устройство.') }
+  catch { notice('Не удалось скачать файл. Попробуйте ещё раз.',true) }
+};
+$('importSave').onclick=()=>{
+  notice();
+  picker.value='';
+  picker.click();
+};
+function preview(data,returning=false) {
+  pending=data;
+  $('transferTitle').textContent=returning?'Вернуть партию?':'Загрузить партию?';
+  $('changeNote').textContent='Сейчас открыт уровень '+state.level+'. '+(returning?'Предыдущая партия':'Партия из файла')+' заменит текущую.';
+  saveCard($('incomingCard'),data.state,data.savedAt);
+  $('filesPane').hidden=true;
+  $('previewPane').hidden=false;
+  $('confirmLoad').textContent=returning?'Вернуть':'Загрузить';
+  notice();
+  $('cancelLoad').focus({preventScroll:true});
+  transfer.scrollTop=0;
+}
+picker.onchange=async()=>{
+  const file=picker.files[0];
+  if(!file)return;
+  const id=++readId;
+  try {
+    const data=await readSnapshot(file);
+    if(transfer.open&&readId===id)preview(data);
+  } catch(error) {
+    if(transfer.open&&readId===id)notice(error.message,true);
+  }
+};
+$('undoImport').onclick=()=>{if(backup){readId++;preview(backup,true)}};
+$('cancelLoad').onclick=()=>{showFiles();$('importSave').focus({preventScroll:true})};
+$('confirmLoad').onclick=()=>{
+  if(!pending || busy)return;
+  const next=pending.state;
+  try {
+    // One write replaces the current game and its fallback together.
+    const previous=snapshot(state);
+    localStorage.setItem(key,JSON.stringify({state:next,backup:previous}));
+    backup=previous;
+  } catch {
+    notice('Не удалось сохранить резервную копию в браузере. Текущая партия не изменена.',true);
+    return;
+  }
+  state=next;
+  transfer.close();
+  init();
+  if(!end.open)toast('Загружен уровень '+state.level);
+};
+
+$('basic').onclick=()=>openGuide(false);
 $('combined').onclick=()=>openGuide(true);
 guide.querySelectorAll('.close,.ok').forEach(el=>el.onclick=()=>guide.close());
 guide.onclick=e=>{if(e.target===guide&&e.offsetX<0)guide.close()};
@@ -168,7 +301,7 @@ async function play(i,j){
  check()
 }
 function select(i){
- if(busy||end.open||guide.open)return;
+ if(busy||end.open||guide.open||transfer.open)return;
  const t=state.b[i];
  if(t.h){clearChoice();toast('Соберите комбинацию рядом со льдом');animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
  if(selected===i){if(t.s)play(i,i);else clearChoice();return}
