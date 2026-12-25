@@ -60,15 +60,28 @@
   <button id="importSave" class="secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Импорт из JSON</button>
   <input id="saveFile" type="file" accept=".json,application/json" hidden>
   <button id="undoImport" hidden></button>
+  <details id="history" hidden>
+   <summary>Начало локаций</summary>
+   <div id="chapters"></div>
+  </details>
   <p class="footnote">Файл обрабатывается на этом устройстве. Прогресс переносится вручную.</p>
  </div>
  <div id="previewPane" hidden>
   <p id="changeNote"></p>
   <div id="incomingCard" class="saveCard"></div>
-  <p class="footnote">Текущую партию можно будет вернуть в разделе «Сохранения» до следующего импорта.</p>
+  <p class="footnote">Текущую партию можно будет вернуть в разделе «Сохранения» до следующей замены партии.</p>
   <div class="confirmRow"><button id="cancelLoad" class="secondary">Назад</button><button id="confirmLoad" class="primary">Загрузить</button></div>
  </div>
  <div id="transferNotice" role="status" aria-live="polite"></div>
+</dialog>
+<button id="saveWarning" hidden aria-haspopup="dialog"></button>
+<dialog id="storageHelp" aria-labelledby="storageTitle">
+ <h1 id="storageTitle"></h1>
+ <p id="storageText"></p>
+ <button class="primary" id="retrySave"></button>
+ <button id="exportLocal">Экспорт этой партии в JSON</button>
+ <button id="closeProblem">Продолжить без сохранения</button>
+ <div id="problemNotice" role="status"></div>
 </dialog>
 <dialog id="guide"><button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
 <h1>Как играть</h1>
@@ -101,5 +114,6 @@
 <script src="./biomes.js"></script>
 <script src="./game.js"></script>
 <script src="./saves.js"></script>
+<script src="./progress.js"></script>
 <script src="./ui.js"></script>
 <script src="./offline.js"></script></body></html>

@@ -21,6 +21,13 @@ function start(level,prev=[],r=Math.random){
  if(prev.some(a=>a.id===g[0][0])&&prev.some(a=>a.id===g[1][0]))g[0][0]=colors[2];
  g[1][1]=goalType==='chain'?3+pick(3)+Math.min(3,Math.floor(level/9)):goalType==='bonus'?2+pick(2)+Math.min(3,Math.floor(level/7)):8+pick(5)+Math.min(level,10)
  }
+ // A gentler opening and a slightly harder finale for later chapters.
+ if(level>27){
+   const offset=[-2,-1,0,1,0,-1,0,1,1,2][(level-1)%10];
+   g[0][1]+=offset;
+   if(typeof goalType==='number')g[1][1]+=offset;
+   else if(Math.abs(offset)===2)g[1][1]+=Math.sign(offset);
+ }
  const state={level,goals:g.map(([id,max])=>({id,max,n:0})),b:[]};
  resetBoard(state,r,locks);
  // Give new players an immediately playable fusion.
@@ -28,10 +35,27 @@ function start(level,prev=[],r=Math.random){
  return state
 }
 function resetBoard(state,r=Math.random,locks=state.b.map(t=>t.h)){
- let b;
- do{b=fresh(locks,6,r)}while(moves(b).length<4);
- if(state.b.length)state.b.forEach((t,i)=>{if(t.h)b[i]=t;else if(t.s)b[i].s=t.s});
- state.b=b
+ if(!state.b.length){
+   do{state.b=fresh(locks,6,r)}while(moves(state.b).length<4);
+   return;
+ }
+ // Pin whole tokens first so future neighbours take part in match checks.
+ const pinned=state.b.map(t=>t.h||t.s?t:null);
+ const free=ids.filter(i=>!pinned[i]);
+ const colors=[0,1,2,3,4,5];
+ for(let attempt=0;attempt<128;attempt++){
+   const b=pinned.slice();
+   for(const i of free){
+     const c=shuffle(colors,r).find(c=>!patterns[i].some(p=>p.every(j=>b[j]?.h===0&&b[j].c===c)));
+     if(c===undefined)break;
+     b[i]=tile(c);
+   }
+   if(!b.includes(null)&&moves(b).length>=4){
+     state.b=b;
+     return;
+   }
+ }
+ // Keep the valid original intact if an unusually constrained board cannot be filled.
 }
 function chooseHint(state){
  const b=state.b;

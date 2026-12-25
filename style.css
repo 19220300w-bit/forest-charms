@@ -1,8 +1,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{color-scheme:dark;--gold:#ffdf94;--cream:#fff4cf;--jade:#a8ecd3;--sz:min(76vh,55vw,688px);--sz:min(76svh,55vw,688px);--pad:calc(var(--sz)*.023);--edge:#ceab64;--serif:Georgia,'Times New Roman',serif}
-body{margin:0;min-height:100vh;min-height:100svh;background:#062836;color:var(--cream);font:16px var(--serif);user-select:none;-webkit-user-select:none;isolation:isolate}
-body:before,.motes{position:fixed;inset:0;content:"";z-index:-2;pointer-events:none}
-body:before{background:linear-gradient(#031b2e66,#00172716 22%,#00223418 78%,#00121d40),var(--scene) var(--focus) 50%/cover,linear-gradient(160deg,var(--light),var(--shade))}
+body{margin:0;min-height:var(--viewport);color:var(--cream);font:16px var(--serif);user-select:none;-webkit-user-select:none;isolation:isolate}
+.motes{position:fixed;inset:0;pointer-events:none}
+/* Paint the entire page canvas, including both iOS safe areas. */
+html{min-height:var(--viewport);background:linear-gradient(#031b2e66,#00172716 22%,#00223418 78%,#00121d40),var(--scene,none) var(--focus,50%) 50%/cover no-repeat,linear-gradient(160deg,var(--light,#164356),var(--shade,#062836))}
 .motes{overflow:hidden;z-index:-1}.motes i{width:3px;height:3px;position:absolute;background:#fff6a6;box-shadow:0 0 6px 2px #ffcd37,0 0 18px 4px #ffca3377;border-radius:50%;animation:drift 7s ease-in-out infinite alternate}
 @keyframes drift{0%{opacity:.1;transform:translate(-8px,4px)}50%{opacity:.95}100%{opacity:.32;transform:translate(15px,-30px)}}
 header,nav,.logo,button,main,.rule,.how,.goal,.actions{display:flex;align-items:center}
@@ -87,10 +88,10 @@ dialog h1{font-size:30px}dialog p{margin:16px 0}dialog .close{position:absolute;
 :root{
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
  --left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);
- --H:calc(100vh - var(--top) - var(--bottom));
+ --viewport:100vh;--H:calc(var(--viewport) - var(--top) - var(--bottom));
  --W:calc(100vw - var(--left) - var(--right));
 }
-@supports (height:100dvh){:root{--H:calc(100dvh - var(--top) - var(--bottom))}}
+@supports (height:100dvh){:root{--viewport:max(100dvh,var(--app-height,0px))}}
 body{padding:var(--top) var(--right) var(--bottom) var(--left);overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button{font-family:inherit}
 #board{-webkit-touch-callout:none}
@@ -276,13 +277,13 @@ header{position:relative;z-index:10}
 
 /* The location reveal replaces the usual victory dialog at chapter boundaries. */
 #arrival{
- position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;
+ position:fixed;inset:0;width:100vw;height:var(--viewport);max-width:none;max-height:none;
  padding:var(--top) var(--right) var(--bottom) var(--left);margin:0;overflow:auto;
  background:var(--shade);border:0;border-radius:0;box-shadow:none;isolation:isolate;text-align:center;
 }
 #arrival[open]{display:grid;place-items:center;animation:openScene .55s ease-out}
 #arrival::backdrop{background:var(--shade);backdrop-filter:none}
-#arrival .vista,#arrival:before{position:fixed;inset:0;pointer-events:none}
+#arrival .vista,#arrival:before{position:fixed;inset:0;min-height:var(--viewport);pointer-events:none}
 #arrival .vista{z-index:-3;background:var(--scene) center/cover;animation:horizon 3.2s cubic-bezier(.15,.7,.2,1) both}
 #arrival:before{content:'';z-index:-2;background:radial-gradient(ellipse at center,#05142ad9 4%,#07142aaa 36%,#0514231f 81%),linear-gradient(#0011232e,transparent 30%,#030b21aa)}
 .announcement{position:relative;width:min(96%,920px);padding:clamp(12px,4vh,36px) 0;text-shadow:0 3px 12px #000b}
@@ -332,7 +333,17 @@ header{position:relative;z-index:10}
 @keyframes celestial{0%,100%{opacity:0;transform:translate(-5vw,3vh) scale(.25)}50%{opacity:1;transform:translate(0,0) scale(1)}88%{opacity:.28;transform:translate(4vw,-2vh) scale(.4)}}
 
 
-body:has(dialog[open])>#weather i{animation-play-state:paused}
+
 @media(orientation:portrait){
  #arrival .vista{background-position:var(--focus) center}
 }
+
+/* Recovery choices use the same panel, type and colours as the saves dialog. */
+#history{margin-top:15px;color:var(--gold)}
+#history summary{cursor:pointer;padding:8px}
+#chapters button,#storageHelp button{border-radius:14px;width:100%;min-height:44px;margin-top:10px;font-size:16px;padding:7px 10px}
+#storageHelp h1{font-size:clamp(21px,5vw,28px)}
+#closeProblem{color:var(--jade);border:none;box-shadow:none;background:transparent}
+#problemNotice:not(:empty){color:var(--gold);margin-top:8px}
+#saveWarning{color:#ffecb7;background:#542926;border-radius:18px;padding:8px 12px;font-size:14px;line-height:1.25;height:auto;width:max-content;max-width:96%;margin:14px auto 0}
+body>#saveWarning{position:fixed;top:calc(var(--top) + 4px);left:50%;transform:translateX(-50%);z-index:10;margin:0}

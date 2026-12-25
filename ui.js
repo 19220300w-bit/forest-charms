@@ -3,14 +3,14 @@ const board=$('board'),guide=$('guide'),end=$('end'),key='forest.charms.v1';
 const marks={row:'↔',col:'↕',fly:'✦',rain:'◉',boom:'✹'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=n=>new Promise(res=>setTimeout(res,reduced?0:n));
-let place,state,backup=null,selected=-1,busy=false,drag=null,timer;
-try{
- const stored=JSON.parse(localStorage.getItem(key));
- if(stored?.state)state=validatedState(stored.state);
- if(stored?.backup)backup=checkedSnapshot(stored.backup);
-}catch{}
-if(!state)state=start(1);
-function save(){try{localStorage.setItem(key,JSON.stringify({state,backup}))}catch{}}
+const progress=new ProgressStore(key,()=>localStorage,()=>navigator.locks);
+const initial=progress.load();
+let resumed;
+try{resumed=progress.resume(sessionStorage)}catch{}
+window.addEventListener('pagehide',()=>{
+ try{progress.stash(sessionStorage)}catch{}
+});
+let place,state=resumed?.state||initial||start(1),backup=progress.current?.backup,selected=-1,busy=false,drag=null,timer;
 function toast(msg,duration=2200){
  clearTimeout(timer);$('toast').textContent=msg;$('toast').classList.toggle('show',!!msg);
  timer=setTimeout(()=>$('toast').classList.remove('show'),duration)
@@ -118,6 +118,15 @@ function showFiles() {
   $('transferTitle').textContent='Сохранения';
   $('undoImport').hidden=!backup;
   if(backup) $('undoImport').textContent='Вернуть предыдущую партию · Уровень '+backup.state.level;
+  $('history').hidden=!progress.history.length;
+  $('history').open=false;
+  $('chapters').replaceChildren();
+  for(const saved of progress.history){
+    const button=document.createElement('button');
+    button.textContent='Уровень '+saved.state.level+' · '+placeFor(saved.state.level).title;
+    button.onclick=()=>{readId++;preview(saved,true)};
+    $('chapters').append(button);
+  }
   saveCard($('currentCard'),state);
   notice();
   transfer.scrollTop=0;
@@ -141,7 +150,7 @@ $('importSave').onclick=()=>{
 function preview(data,returning=false) {
   pending=data;
   $('transferTitle').textContent=returning?'Вернуть партию?':'Загрузить партию?';
-  $('changeNote').textContent='Сейчас открыт уровень '+state.level+'. '+(returning?'Предыдущая партия':'Партия из файла')+' заменит текущую.';
+  $('changeNote').textContent='Сейчас открыт уровень '+state.level+'. '+(returning?'Выбранная партия':'Партия из файла')+' заменит текущую.';
   saveCard($('incomingCard'),data.state,data.savedAt);
   $('filesPane').hidden=true;
   $('previewPane').hidden=false;
@@ -163,21 +172,24 @@ picker.onchange=async()=>{
 };
 $('undoImport').onclick=()=>{if(backup){readId++;preview(backup,true)}};
 $('cancelLoad').onclick=()=>{showFiles();$('importSave').focus({preventScroll:true})};
-$('confirmLoad').onclick=()=>{
+$('confirmLoad').onclick=async()=>{
   if(!pending || busy)return;
   const next=pending.state;
-  try {
-    // One write replaces the current game and its fallback together.
-    const previous=snapshot(state);
-    localStorage.setItem(key,JSON.stringify({state:next,backup:previous}));
-    backup=previous;
-  } catch {
+  busy=true;
+  $('confirmLoad').disabled=true;
+  const result=await progress.save(next,{backup:snapshot(state),replace:true});
+  busy=false;
+  $('confirmLoad').disabled=false;
+  if(result!=='ok'){
     notice('Не удалось сохранить резервную копию в браузере. Текущая партия не изменена.',true);
+    reportSave(result);
     return;
   }
+  backup=progress.current.backup;
   state=next;
   transfer.close();
-  init();
+  reportSave('ok');
+  init(false);
   if(!end.open&&!arrival.open)toast('Загружен уровень '+state.level);
 };
 
@@ -196,8 +208,13 @@ const cells=ids.map(i=>{
  const el=document.createElement('button');el.className='cell'+((col(i)+row(i))%2?' dark':'');el.dataset.index=i;
  el.tabIndex=i===0?0:-1;board.append(el);return el
 });
-function draw(){
- state.b.forEach((t,i)=>{
+const painted=[];
+function draw(indices=ids){
+ for(const i of indices){
+ const t=state.b[i],old=painted[i];
+ // Check identity too. A new falling piece can have the same colour as the one clearing.
+ if(old && old.token===t && old.c===t.c && old.h===t.h && old.s===t.s && old.place===place)continue;
+ painted[i]={token:t,c:t.c,h:t.h,s:t.s,place};
  const a=cells[i];a.classList.toggle('frozen',!!t.h);a.classList.toggle('bonus',!!t.s);
  a.dataset.power=t.s;
  a.setAttribute('aria-label',(row(i)+1)+', '+(col(i)+1)+'. '+place.labels[t.c]+(t.h?', '+place.shell.name.toLowerCase()+', слоёв '+t.h:'')+(t.s?', '+effects[t.s]:''));
@@ -205,11 +222,11 @@ function draw(){
  // The first child moves as one unit, including the bonus border and badge.
  const token=t.s?'<span class="bonus-token">'+piece+gem(t.s)+'</span>':piece;
  a.innerHTML=token+(t.h?shellArt(place)+(t.h>1?'<span class="depth">2</span>':''):'')
- })
+ }
 }
 function goals(init=false){
- $('level').textContent='Уровень '+state.level;
  if(init){
+ $('level').textContent='Уровень '+state.level;
  $('shellSample').innerHTML='<i class="piece p3"></i>'+shellArt(place);
  $('shellTask').textContent=place.shell.task;
  $('goals').innerHTML=state.goals.map(g=>{
@@ -219,8 +236,12 @@ function goals(init=false){
  }
  state.goals.forEach((g,i)=>{
  const el=$('goals').children[i],done=g.n===g.max;
+ if(!init&&el.dataset.count===String(g.n))return;
+ el.dataset.count=g.n;
+ if(init){
  const help=g.id==='chain'?'Каскад — новая комбинация после падения фишек. За ход засчитывается один каскад.':g.id==='bonus'?'Создавайте бонусы из четырёх и более фишек':g.id==='ice'?'Соберите комбинацию рядом '+place.shell.nearby+' или используйте бонус':'Соберите фишки «'+place.names[g.id]+'»';
  el.title=help;el.onclick=()=>toast(help,3300);
+ }
  el.classList.toggle('done',done);el.setAttribute('aria-label',goalName(g,place)+' '+g.n+' из '+g.max);
  el.querySelector('.desc span:last-child').textContent=done?'✓ '+g.max:g.n+' / '+g.max;
  el.querySelector('.track i').style.width=100*g.n/g.max+'%'
@@ -230,7 +251,7 @@ function animate(el,frames,ms,curve='ease-out'){
  if(!reduced&&el)el.animate(frames,{duration:ms,easing:curve})
 }
 function clearChoice(){
- selected=-1;cells.forEach(el=>el.classList.remove('chosen','hinted','partner'));toast('')
+ selected=-1;board.querySelectorAll('.chosen,.hinted,.partner').forEach(el=>el.classList.remove('chosen','hinted','partner'));toast('')
 }
 const arrival=$('arrival');
 function showDialog(victory){
@@ -248,30 +269,103 @@ function showDialog(victory){
    if(reveal)dialog.querySelector('.motes').replaceChildren();
    if(!victory)return mix();
    state=start(state.level+1,state.goals);
-   init();
+   init(true,reveal);
    if(typeof state.goals[1].id==='string')$('goals').children[1].click()
  };
  setMenu(false);
  dialog.showModal()
 }
-function check(){
- save();busy=false;
- if(won(state))showDialog(true);
- else if(!moves(state.b).length&&!state.b.some(t=>t.s))showDialog(false)
+const warning=$('saveWarning'),storageHelp=$('storageHelp');
+let saveProblem='';
+function placeWarning(){
+ const host=arrival.open?arrival.querySelector('.announcement'):end.open?end:document.body;
+ if(warning.parentNode!==host)host.append(warning);
+ warning.hidden=!saveProblem;
 }
-function init(){clearChoice();place=enterPlace(state.level);draw();goals(true);check()}
+function showProblem(){
+ if(!saveProblem||busy)return;
+ const conflict=saveProblem==='conflict',damaged=saveProblem==='damaged',recover=saveProblem==='recovered';
+ const stamp=progress.current?.savedAt;
+ const when=stamp?' от '+new Date(stamp).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'}):'';
+ $('storageTitle').textContent=conflict?'Партия изменилась':recover?'Восстановить партию?':damaged?'Сохранение повреждено':'Прогресс не сохранён';
+ $('storageText').textContent=conflict
+   ? 'В другой вкладке уже есть изменения. Чтобы оставить копию этой партии, сначала скачайте её в JSON. При загрузке актуальной партии это поле будет заменено.'
+   : recover?'Основное сохранение повреждено. Открыта копия'+when+' (уровень '+progress.current.state.level+'). Заменить повреждённую запись текущей партией?'
+   : damaged?'Восстановить партию не удалось. Можно импортировать JSON через меню или заменить повреждённое сохранение текущей партией.'
+   : 'Браузер не смог записать прогресс. Освободите место или разрешите хранение данных, затем повторите попытку. Пока можно скачать партию в JSON.';
+ $('retrySave').textContent=conflict?'Загрузить актуальную партию':recover?'Восстановить и сохранить':damaged?'Заменить повреждённое сохранение':'Повторить сохранение';
+ $('problemNotice').textContent='';
+ if(!storageHelp.open)storageHelp.showModal();
+}
+function reportSave(result){
+ const before=saveProblem;
+ saveProblem=result==='ok'?'':result;
+ warning.textContent=result==='conflict'?'Изменения в другой вкладке · Открыть':'Прогресс не сохранён · Подробнее';
+ placeWarning();
+ if(!saveProblem){
+   storageHelp.close();
+   if(before)toast('Прогресс сохранён');
+ }else if(saveProblem!==before&&result!=='error')showProblem();
+}
+warning.onclick=showProblem;
+$('closeProblem').onclick=()=>storageHelp.close();
+$('exportLocal').onclick=()=>{
+ try{downloadSnapshot(state);$('problemNotice').textContent='Файл подготовлен.'}
+ catch{$('problemNotice').textContent='Не удалось скачать файл.'}
+};
+$('retrySave').onclick=async()=>{
+ if(busy)return;
+ if(saveProblem==='conflict'){location.reload();return}
+ busy=true;
+ const result=await progress.save(state,{replace:['damaged','recovered'].includes(saveProblem)});
+ busy=false;
+ reportSave(result);
+ if(result!=='ok'){
+   showProblem();
+   $('problemNotice').textContent='Партия пока не записана.';
+ }
+};
+function checkExternal(){
+ if(!busy && progress.changed())reportSave('conflict');
+}
+window.addEventListener('storage',event=>{
+ if(event.key===key||event.key===null)checkExternal();
+});
+window.addEventListener('pageshow',checkExternal);
+function save(checkpoint=false){
+ return progress.save(state,{checkpoint}).then(result=>{
+   reportSave(result);
+   return result;
+ });
+}
+function check(persist=true,checkpoint=false){
+ busy=false;
+ if(won(state))showDialog(true);
+ else if(!moves(state.b).length&&!state.b.some(t=>t.s))showDialog(false);
+ if(saveProblem)placeWarning();
+ if(persist)return save(checkpoint);
+}
+function init(persist=true,checkpoint=false){
+ clearChoice();place=enterPlace(state.level);draw();goals(true);
+ return check(persist,checkpoint);
+}
+const particlePool=[];
 function burst(i,fragment=false,count=5){
  if(reduced)return;
  for(let n=0;n<count;n++){
- const a=document.createElement('i'),angle=Math.random()*6.283,r=16+Math.random()*38;
+ const a=particlePool.pop()||document.createElement('i'),angle=Math.random()*6.283,r=16+Math.random()*38;
  a.style.left=(col(i)+.5)*12.5+'%';a.style.top=(row(i)+.5)*12.5+'%';
- if(fragment)a.className='fragment';
+ a.className=fragment?'fragment':'';
  $('fx').append(a);
- a.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translate('+r*Math.cos(angle)+'px,'+r*Math.sin(angle)+'px) scale(.3)'}],{duration:380,easing:'ease-out'}).onfinish=()=>a.remove()
+ a.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translate('+r*Math.cos(angle)+'px,'+r*Math.sin(angle)+'px) scale(.3)'}],{duration:380,easing:'ease-out'}).onfinish=()=>{a.remove();particlePool.push(a)}
  }
 }
-function moving(i,j){
- const step=board.getBoundingClientRect().width/N;
+let cellSize=0;
+if('ResizeObserver' in window)new ResizeObserver(([entry])=>{
+ cellSize=entry.contentRect.width/N;
+}).observe(board);
+const stepSize=()=>cellSize||board.getBoundingClientRect().width/N;
+function moving(i,j,step){
  const delta=(col(j)-col(i))*step+'px '+(row(j)-row(i))*step+'px';
  animate(cells[i].firstElementChild,[{translate:'0 0'},{translate:delta}],145,'ease-in-out')
 }
@@ -279,14 +373,15 @@ async function play(i,j){
  if(busy)return;
  clearChoice();busy=true;
  const b=state.b;
+ const step=stepSize();
  if(i!==j){
  cells[i].style.zIndex=3;cells[j].style.zIndex=2;
- moving(i,j);moving(j,i);
- await sleep(140);swap(b,i,j);draw();cells[i].style.zIndex='';cells[j].style.zIndex=''
+ moving(i,j,step);moving(j,i,step);
+ await sleep(140);swap(b,i,j);draw([i,j]);cells[i].style.zIndex='';cells[j].style.zIndex=''
  }
  let matches=formations(b),action=[j,i],depth=0;
  if(!matches.length&&!b[i].s&&!b[j].s){
- moving(i,j);moving(j,i);await sleep(140);swap(b,i,j);draw();busy=false;return
+ moving(i,j,step);moving(j,i,step);await sleep(140);swap(b,i,j);draw([i,j]);busy=false;checkExternal();return
  }
  do{
  if(depth===1)countCascade(state);
@@ -323,8 +418,9 @@ async function play(i,j){
  goals();await sleep(194);
  // A new bonus may land several rows below the cell that created it.
  const created=Array.from(born.keys(),i=>b[i]);
- const distances=drop(b);draw();
- const step=board.getBoundingClientRect().height/N;
+ const distances=drop(b);
+ draw(new Set([...clear,...damage,...Object.keys(distances).map(Number)]));
+ const step=stepSize();
  let ms=150;
  for(const [k,d] of Object.entries(distances)){
  const len=145+Math.sqrt(d)*55;ms=Math.max(ms,len);
@@ -333,7 +429,7 @@ async function play(i,j){
  for(const token of created)animate(cells[b.indexOf(token)].firstElementChild,[{transform:'scale(.2)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],280);
  depth++;await sleep(ms);matches=formations(b);action=[]
  }while(matches.length);
- check()
+ return check()
 }
 function select(i){
  if(busy||end.open||arrival.open||guide.open||transfer.open)return;
@@ -387,7 +483,8 @@ async function mix(){
  for(const i of ids)if(!state.b[i].h)animate(cells[i].firstChild,[{transform:'scale(1)'},{transform:'scale(.08) rotate(90deg)'}],145);
  await sleep(138);resetBoard(state);draw();
  for(const i of ids)if(!state.b[i].h)animate(cells[i].firstChild,[{transform:'scale(.08) rotate(-90deg)'},{transform:'scale(1)'}],230);
- await sleep(220);check()
+ await sleep(220);return check()
 }
 $('mix').onclick=mix;
-init()
+init(!!resumed || (!initial&&!progress.status),resumed?.checkpoint);
+if(progress.status)reportSave(progress.status);

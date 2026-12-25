@@ -65,6 +65,23 @@ function imagePath(file){
   }
   return localImages.get(file);
 }
+// An installed iPhone app can report a viewport short by the status bar height.
+// Only use screen dimensions for a full-width standalone window in its current orientation.
+function syncAppHeight(){
+  const root=document.documentElement;
+  let h=0;
+  if(navigator.standalone || matchMedia('(display-mode: standalone)').matches){
+    h=innerHeight;
+    if(navigator.standalone && Math.abs(screen.width-innerWidth)<=1 &&
+       screen.height>h && screen.height-h<=100)h=screen.height;
+  }
+  root.style.setProperty('--app-height',h+'px');
+}
+syncAppHeight();
+for(const event of ['resize','orientationchange','pageshow'])
+  window.addEventListener(event,syncAppHeight);
+window.visualViewport?.addEventListener('resize',syncAppHeight);
+
 const sceneryKeys=['light','dark','surface','shade','high','low'];
 document.documentElement.style.setProperty('--shells','url("'+imagePath('shells.webp')+'")');
 function decorate(node,place,landscape){
@@ -76,9 +93,10 @@ function decorate(node,place,landscape){
   style.setProperty('--shell-tint',place.shell.tint);
   style.setProperty('--shell-shade',place.shell.shade);
   if(!landscape)return;
-  style.setProperty('--scene','url("'+imagePath(place.id+'.webp')+'")');
-  style.setProperty('--focus',place.focus);
-  sceneryKeys.forEach((key,i)=>style.setProperty('--'+key,place.colors[i]));
+  const canvas=node===document.body?document.documentElement.style:style;
+  canvas.setProperty('--scene','url("'+imagePath(place.id+'.webp')+'")');
+  canvas.setProperty('--focus',place.focus);
+  sceneryKeys.forEach((key,i)=>canvas.setProperty('--'+key,place.colors[i]));
 }
 
 function atmosphere(container,place){
