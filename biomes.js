@@ -1,0 +1,123 @@
+// Save data uses stable color indices. Biome art and text are derived from the level.
+const places = [
+  ['forest','Зачарованный лес','Яблоко Лист Звезда Капля Цветок Жёлудь','Яблоки Листья Звёзды Капли Цветы Жёлуди',
+   '164356 103649 0b333b 061f2b 9aefba 26b09a','45%'],
+  ['desert','Золотая пустыня','Опунция Кактус Солнце Скарабей Цветок Янтарь','Опунции Кактусы Солнца Скарабеи Цветы Янтарь',
+   '663e50 523046 512d40 2e192d ffd980 f27b4d','26%'],
+  ['ocean','Коралловый океан','Морская_звезда Морская_улитка Рыбка Жемчужина Ракушка Коралл','Звёзды Улитки Рыбки Жемчуг Ракушки Кораллы',
+   '14517a 103d65 0b4563 071d40 7df5fa 15adcf','18%'],
+  ['ice','Ледяные земли','Ягода Сосулька Звезда Снежинка Кристалл Шишка','Ягоды Сосульки Звёзды Снежинки Кристаллы Шишки',
+   '305079 253964 263f6c 141e44 9efaff 5397ff','25%'],
+  ['volcano','Вулканические острова','Лава Лист Молния Волна Обсидиан Пламя','Лава Листья Молнии Волны Обсидиан Пламя',
+   '623745 492836 512332 230f20 ffd474 f25639','17%'],
+  ['sakura','Сад сакуры','Фонарик Бамбук Веер Чайник Сакура Карп','Фонарики Бамбук Веера Чайники Сакура Карпы',
+   '653a60 4f304e 63314e 301934 ffd2ed f0799b','19%'],
+  ['mushroom','Грибное королевство','Мухомор Папоротник Лисичка Гриб Раковина Тыква','Мухоморы Листья Лисички Грибы Раковины Тыквы',
+   '334568 283255 383454 1b1b34 f8b8ff c262ec','14%'],
+  ['cave','Кристальные пещеры','Рубин Изумруд Звезда Алмаз Аметист Топаз','Рубины Изумруды Звёзды Алмазы Аметисты Топазы',
+   '453d74 322a5a 3b2a63 171339 dbc3ff 9371ff','21%'],
+  ['jungle','Тропические джунгли','Гибискус Хамелеон Банан Бабочка Ягода Манго','Гибискусы Хамелеоны Бананы Бабочки Ягоды Манго',
+   '14574b 0c403b 104538 06251f c7f771 39c37c','74%'],
+  ['sky','Небесные острова','Воздушный_шар Перо Месяц Облако Звезда Крыло','Шары Перья Месяцы Облака Звёзды Крылья',
+   '415285 33416f 354273 202441 fff1b5 feac74','25%'],
+].map(([id,title,single,plural,palette,focus])=>({
+  id,title,labels:single.split(' ').map(s=>s.replaceAll('_',' ')),names:plural.split(' '),
+  colors:palette.split(' ').map(hex=>'#'+hex),focus
+}));
+
+function placeFor(level){
+  const chapter=Math.floor((level-1)/10);
+  const cycle=Math.floor(chapter/places.length);
+  if(!cycle)return places[chapter];
+  // The last entry is stable within each shuffled cycle so the next first never repeats.
+  const order=n=>n?shuffle([...places],rng(0x2a31+n)):places;
+  const route=order(cycle);
+  if(order(cycle-1).at(-1)===route[0])[route[0],route[1]]=[route[1],route[0]];
+  return route[chapter%places.length];
+}
+
+const embeddedArt=/* EMBED */{};
+// A short blob URL keeps embedded HTML data out of inherited CSS values.
+const localImages=new Map();
+function imagePath(file){
+  const data=embeddedArt[file];
+  if(!data)return './'+file;
+  if(!localImages.has(file)){
+    const bytes=Uint8Array.from(atob(data.slice(data.indexOf(',')+1)),c=>c.charCodeAt(0));
+    localImages.set(file,URL.createObjectURL(new Blob([bytes],{type:'image/webp'})));
+  }
+  return localImages.get(file);
+}
+const sceneryKeys=['light','dark','surface','shade','high','low'];
+function decorate(node,place,landscape){
+  node.dataset.biome=place.id;
+  const style=node.style;
+  const file=place.id+'-icons.webp';
+  style.setProperty('--tokens','url("'+imagePath(file)+'")');
+  if(!landscape)return;
+  style.setProperty('--scene','url("'+imagePath(place.id+'.webp')+'")');
+  style.setProperty('--focus',place.focus);
+  sceneryKeys.forEach((key,i)=>style.setProperty('--'+key,place.colors[i]));
+}
+
+function atmosphere(container,place){
+  container.replaceChildren();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const random=rng(815+places.indexOf(place));
+  const count=innerWidth<650?16:27;
+  const particles=document.createDocumentFragment();
+  for(let i=0;i<count;i++){
+    const item=document.createElement('i');
+    const duration=6+random()*9;
+    item.style.cssText='left:'+random()*100+'%;top:'+random()*100+'%;--depth:'+
+      (.46+random()*.8)+';--dx:'+(random()*16-8)+'vw;animation-duration:'+duration+
+      's;animation-delay:-'+random()*duration+'s';
+    particles.append(item);
+  }
+  container.append(particles);
+}
+
+let preload=[],preparedId='';
+function prepare(place){
+  if(preparedId===place.id)return;
+  preparedId=place.id;
+  preload=[place.id+'-icons.webp',place.id+'.webp'].map(file=>{
+    const picture=new Image();
+    picture.decoding='async';
+    picture.fetchPriority='low';
+    picture.src=imagePath(file);
+    return picture;
+  });
+}
+function enterPlace(level){
+  const place=placeFor(level);
+  if(document.body.dataset.biome!==place.id){
+    decorate(document.body,place,true);
+    document.querySelector('meta[name="theme-color"]').content=place.colors[3];
+    atmosphere(document.getElementById('weather'),place);
+    document.getElementById('location').textContent=place.title;
+  }
+  // One level ahead of the final puzzle, give the next landscape time to load.
+  const nextLevel=level+(10-(level-1)%10);
+  if(nextLevel-level<=2)prepare(placeFor(nextLevel));
+  else{preload=[];preparedId=''}
+  return place;
+}
+
+function revealPlace(dialog,level){
+  const place=placeFor(level+1);
+  decorate(dialog,place,true);
+  atmosphere(dialog.querySelector('.motes'),place);
+  dialog.querySelector('h1').textContent=place.title;
+  dialog.querySelector('.completed').textContent='Уровень '+level+' пройден';
+  dialog.querySelector('button').textContent='Играть · Уровень '+(level+1);
+  const pieces=dialog.querySelector('.collection');
+  pieces.replaceChildren();
+  for(let i=0;i<6;i++){
+    const holder=document.createElement('span');
+    holder.style.setProperty('--i',i);
+    const piece=document.createElement('i');
+    piece.className='piece p'+i;
+    holder.append(piece);pieces.append(holder);
+  }
+}

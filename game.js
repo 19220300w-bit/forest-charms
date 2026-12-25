@@ -1,7 +1,5 @@
-const names=['Яблоки','Листья','Звёзды','Капли','Цветы','Жёлуди'];
-const labels=['Яблоко','Лист','Звезда','Капля','Цветок','Жёлудь'];
 const effects={row:'Ветер по горизонтали',col:'Ветер по вертикали',boom:'Вспышка',rain:'Радуга',fly:'Светлячок'};
-const goalName=g=>g.id==='ice'?'Разбить лёд':g.id==='bonus'?'Бонусы':g.id==='chain'?'Каскады':names[g.id];
+const goalName=(g,place)=>g.id==='ice'?'Разбить лёд':g.id==='bonus'?'Бонусы':g.id==='chain'?'Каскады':place.names[g.id];
 function countCascade(s){
  const g=s.goals.find(x=>x.id==='chain');
  if(g)g.n=Math.min(g.max,g.n+1)
@@ -68,7 +66,7 @@ const combinations = {
   'rain-row': ['Северное сияние', 'Фишки цвета ветра очищают линии.'],
   'boom-rain': ['Звездопад', 'Фишки цвета вспышки взрываются.'],
   'fly-rain': ['Млечный путь', 'Фишки цвета светлячка выпускают новых светлячков.'],
-  'rain-rain': ['Лесные чары', 'Всё поле очищается, лёд теряет один слой.']
+  'rain-rain': ['Природные чары', 'Всё поле очищается, лёд теряет один слой.']
 };
 function comboPair(b) {
   return pairs.find(([i,j]) => b[i].s && b[j].s && !b[i].h && !b[j].h);

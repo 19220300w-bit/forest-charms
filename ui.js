@@ -3,7 +3,7 @@ const board=$('board'),guide=$('guide'),end=$('end'),key='forest.charms.v1';
 const marks={row:'↔',col:'↕',fly:'✦',rain:'◉',boom:'✹'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=n=>new Promise(res=>setTimeout(res,reduced?0:n));
-let state,backup=null,selected=-1,busy=false,drag=null,timer;
+let place,state,backup=null,selected=-1,busy=false,drag=null,timer;
 try{
  const stored=JSON.parse(localStorage.getItem(key));
  if(stored?.state)state=validatedState(stored.state);
@@ -77,7 +77,9 @@ $('help').onclick=()=>openChoice(()=>openGuide(false));
 
 function saveCard(card, game, time) {
   const heading=document.createElement('strong');
-  heading.textContent='Уровень '+game.level;
+  const destination=placeFor(game.level);
+  decorate(card,destination,false);
+  heading.textContent='Уровень '+game.level+' · '+destination.title;
   const caption=document.createElement('small');
   caption.textContent=time ? new Date(time).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'}) : 'Текущая партия';
   const goalsList=document.createElement('div');
@@ -92,7 +94,7 @@ function saveCard(card, game, time) {
       img.append(piece);
     } else img.innerHTML=icon(g.id==='bonus'?'spark':g.id);
     item.append(img,document.createTextNode(g.n+' / '+g.max));
-    item.setAttribute('aria-label',goalName(g)+' '+g.n+' из '+g.max);
+    item.setAttribute('aria-label',goalName(g,destination)+' '+g.n+' из '+g.max);
     goalsList.append(item);
   }
   card.replaceChildren(heading,caption,goalsList);
@@ -172,7 +174,7 @@ $('confirmLoad').onclick=()=>{
   state=next;
   transfer.close();
   init();
-  if(!end.open)toast('Загружен уровень '+state.level);
+  if(!end.open&&!arrival.open)toast('Загружен уровень '+state.level);
 };
 
 $('basic').onclick=()=>openGuide(false);
@@ -194,20 +196,20 @@ function draw(){
  state.b.forEach((t,i)=>{
  const a=cells[i];a.classList.toggle('frozen',!!t.h);a.classList.toggle('bonus',!!t.s);
  a.dataset.power=t.s;
- a.setAttribute('aria-label',(row(i)+1)+', '+(col(i)+1)+'. '+labels[t.c]+(t.h?', лёд, слоёв '+t.h:'')+(t.s?', '+effects[t.s]:''));
+ a.setAttribute('aria-label',(row(i)+1)+', '+(col(i)+1)+'. '+place.labels[t.c]+(t.h?', лёд, слоёв '+t.h:'')+(t.s?', '+effects[t.s]:''));
  a.innerHTML='<i class="piece p'+t.c+'"></i>'+(t.h?icon('ice','ice')+(t.h>1?'<span class="depth">2</span>':''):'')+(t.s?gem(t.s):'')
  })
 }
 function goals(init=false){
  $('level').textContent='Уровень '+state.level;
  if(init){
- $('goals').innerHTML=state.goals.map(g=>'<div class="goal" title="'+goalName(g)+'"><div class="gicon">'+(typeof g.id==='number'?'<i class="piece p'+g.id+'"></i>':icon(g.id==='bonus'?'spark':g.id))+'</div><div class="detail"><div class="desc"><span>'+(g.id==='ice'?'<b class="verb">Разбить </b>лёд':goalName(g))+'</span><span></span></div><div class="track"><i></i></div></div></div>').join('')
+ $('goals').innerHTML=state.goals.map(g=>'<div class="goal" title="'+goalName(g,place)+'"><div class="gicon">'+(typeof g.id==='number'?'<i class="piece p'+g.id+'"></i>':icon(g.id==='bonus'?'spark':g.id))+'</div><div class="detail"><div class="desc"><span>'+(g.id==='ice'?'<b class="verb">Разбить </b>лёд':goalName(g,place))+'</span><span></span></div><div class="track"><i></i></div></div></div>').join('')
  }
  state.goals.forEach((g,i)=>{
  const el=$('goals').children[i],done=g.n===g.max;
- const help=g.id==='chain'?'Каскад — новая комбинация после падения фишек. За ход засчитывается один каскад.':g.id==='bonus'?'Создавайте бонусы из четырёх и более фишек':g.id==='ice'?'Разбейте весь лёд комбинациями рядом с ним':'Соберите фишки «'+names[g.id]+'»';
+ const help=g.id==='chain'?'Каскад — новая комбинация после падения фишек. За ход засчитывается один каскад.':g.id==='bonus'?'Создавайте бонусы из четырёх и более фишек':g.id==='ice'?'Разбейте весь лёд комбинациями рядом с ним':'Соберите фишки «'+place.names[g.id]+'»';
  el.title=help;el.onclick=()=>toast(help,3300);
- el.classList.toggle('done',done);el.setAttribute('aria-label',goalName(g)+' '+g.n+' из '+g.max);
+ el.classList.toggle('done',done);el.setAttribute('aria-label',goalName(g,place)+' '+g.n+' из '+g.max);
  el.querySelector('.desc span:last-child').textContent=done?'✓ '+g.max:g.n+' / '+g.max;
  el.querySelector('.track i').style.width=100*g.n/g.max+'%'
  })
@@ -218,20 +220,34 @@ function animate(el,frames,ms,curve='ease-out'){
 function clearChoice(){
  selected=-1;cells.forEach(el=>el.classList.remove('chosen','hinted','partner'));toast('')
 }
+const arrival=$('arrival');
 function showDialog(victory){
- end.querySelector('h1').textContent=victory?'Уровень '+state.level+' пройден!':'Ходов больше нет';
- end.querySelector('p').textContent=victory?'Все цели выполнены. Впереди новая поляна!':'Обновите поле, чтобы продолжить. Ваш прогресс сохранится.';
- const next=end.querySelector('button');next.textContent=victory?'Уровень '+(state.level+1)+'  →':'Перемешать';
- end.oncancel=e=>e.preventDefault();
- next.onclick=()=>{end.close();if(victory){state=start(state.level+1,state.goals);init();if(typeof state.goals[1].id==='string')$('goals').children[1].click()}else mix()};
- end.showModal()
+ const reveal=victory&&state.level%10===0;
+ const dialog=reveal?arrival:end;
+ if(reveal)revealPlace(dialog,state.level);
+ else{
+   end.querySelector('h1').textContent=victory?'Уровень '+state.level+' пройден!':'Ходов больше нет';
+   end.querySelector('p').textContent=victory?'Все цели выполнены.':'Обновите поле, чтобы продолжить. Ваш прогресс сохранится.';
+   end.querySelector('button').textContent=victory?'Уровень '+(state.level+1)+'  →':'Перемешать';
+ }
+ dialog.oncancel=e=>e.preventDefault();
+ dialog.querySelector('button').onclick=()=>{
+   dialog.close();
+   if(reveal)dialog.querySelector('.motes').replaceChildren();
+   if(!victory)return mix();
+   state=start(state.level+1,state.goals);
+   init();
+   if(typeof state.goals[1].id==='string')$('goals').children[1].click()
+ };
+ setMenu(false);
+ dialog.showModal()
 }
 function check(){
  save();busy=false;
  if(won(state))showDialog(true);
  else if(!moves(state.b).length&&!state.b.some(t=>t.s))showDialog(false)
 }
-function init(){clearChoice();draw();goals(true);check()}
+function init(){clearChoice();place=enterPlace(state.level);draw();goals(true);check()}
 function burst(i,frost=false,count=5){
  if(reduced)return;
  for(let n=0;n<count;n++){
@@ -301,7 +317,7 @@ async function play(i,j){
  check()
 }
 function select(i){
- if(busy||end.open||guide.open||transfer.open)return;
+ if(busy||end.open||arrival.open||guide.open||transfer.open)return;
  const t=state.b[i];
  if(t.h){clearChoice();toast('Соберите комбинацию рядом со льдом');animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
  if(selected===i){if(t.s)play(i,i);else clearChoice();return}
@@ -355,8 +371,4 @@ async function mix(){
  await sleep(220);check()
 }
 $('mix').onclick=mix;
-for(let i=0;i<32;i++){
- const a=document.createElement('i');a.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;animation-delay:-'+Math.random()*12+'s;animation-duration:'+(4+Math.random()*6)+'s';
- document.querySelector('.motes').append(a)
-}
 init()

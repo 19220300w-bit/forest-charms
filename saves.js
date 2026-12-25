@@ -10,7 +10,7 @@ function invalidSave() {
 // Build new objects from allowed values only. File contents never become markup.
 function validatedState(value) {
   const integer = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max;
-  const isColor = c => integer(c, 0, names.length - 1);
+  const isColor = c => integer(c, 0, 5);
   if (!value || !integer(value.level, 1, 999999999) ||
       !Array.isArray(value.b) || value.b.length !== size ||
       !Array.isArray(value.goals) || value.goals.length !== 3) invalidSave();
@@ -35,7 +35,7 @@ function snapshot(boardState) {
   return {game:saveFormat, version:formatVersion, savedAt:new Date().toISOString(), state:validatedState(boardState)};
 }
 function checkedSnapshot(data) {
-  if (data?.game !== saveFormat) throw new Error('Выберите JSON-файл, экспортированный из «Лесных чар».');
+  if (data?.game !== saveFormat) throw new Error('Выберите JSON-файл, экспортированный из «Природных чар».');
   if (data.version !== formatVersion) throw new Error('Эта версия сохранения пока не поддерживается.');
   if (typeof data.savedAt !== 'string' || !Number.isFinite(Date.parse(data.savedAt))) invalidSave();
   return {game:saveFormat, version:formatVersion, savedAt:data.savedAt, state:validatedState(data.state)};
@@ -57,7 +57,7 @@ function downloadSnapshot(boardState) {
   const a = document.createElement('a');
   const stamp = data.savedAt.slice(0,19).replace(/:/g,'-');
   a.href = URL.createObjectURL(blob);
-  a.download = 'forest-charms-level-' + data.state.level + '-' + stamp + 'Z.json';
+  a.download = 'nature-charms-level-' + data.state.level + '-' + stamp + 'Z.json';
   a.hidden = true;
   document.body.append(a);
   a.click();
