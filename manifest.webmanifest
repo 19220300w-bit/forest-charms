@@ -1,0 +1,16 @@
+{
+  "name": "Лесные чары · Три в ряд",
+  "short_name": "Лесные чары",
+  "description": "Соединяйте фишки и бонусы в волшебном лесу. Игра без лимита ходов.",
+  "lang": "ru",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#062836",
+  "theme_color": "#092935",
+  "icons": [
+    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
