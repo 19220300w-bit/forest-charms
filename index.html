@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Природные чары · Три в ряд</title>
 <meta name="theme-color" content="#092935">
-<meta name="description" content="Природные чары — три в ряд без лимита ходов. Собирайте фишки, разбивайте лёд и объединяйте бонусы.">
+<meta name="description" content="Природные чары — три в ряд без лимита ходов. Собирайте фишки, убирайте преграды и объединяйте бонусы в десяти локациях.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Природные чары">
@@ -77,11 +77,11 @@
 <p>Чтобы пройти уровень, выполните все цели. <strong>Количество ходов не ограничено.</strong></p>
 <p>Каждые десять уровней открывается новая локация. Фишки меняют облик, но сохраняют свои цвета. После сотого уровня локации встречаются в новом порядке.</p>
 <p>Проведите от одной фишки к соседней или нажмите на них по очереди. Менять фишки местами можно по горизонтали и вертикали.</p>
-<div class="how"><span class="sample"><i class="piece p3"></i><svg class="ice"><use href="#ice"/></svg></span><div><strong>Ледяная оболочка</strong>Фишка во льду неподвижна и не входит в комбинации. Соберите группу вплотную к ней по стороне или зацепите бонусом. За одно срабатывание снимается один слой. Цифра 2 означает двойной лёд.</div></div>
+<div class="how"><span class="sample" id="shellSample" aria-hidden="true"></span><div><strong id="shellTask"></strong>Фишку под преградой нельзя двигать или собирать в комбинации. Соберите комбинацию сбоку, сверху или снизу от неё. Можно также попасть по преграде бонусом. Цифра 2 означает два слоя. За одно попадание снимается один слой.</div></div>
 <div id="patterns"></div>
 <p>Нажмите на бонус дважды или поменяйте с соседом. Бонус также сработает в комбинации. При обмене радуга собирает цвет соседней фишки.</p>
 <div class="how"><span class="sample"><svg style="color:var(--gold);width:50px;height:50px"><use href="#chain"/></svg></span><div><strong>Каскад</strong>Если после падения фишек сложилась новая комбинация, это каскад. Для цели засчитывается один каскад за ход.</div></div>
-<p>Перемешивание обновляет свободные фишки. Прогресс, лёд и бонусы сохраняются.</p>
+<p>Перемешивание обновляет свободные фишки. Прогресс, преграды и бонусы сохраняются.</p>
 </div><div id="fusions" hidden><p>Поменяйте местами соседние бонусы любого цвета. Центр эффекта там, куда вы передвинули первую фишку.</p><div id="recipes"></div></div>
  <button class="primary ok">К игре</button></dialog>
 <dialog id="end"><div class="winmark"><svg><use href="#spark"/></svg></div><h1></h1><p></p><button class="primary"></button></dialog>

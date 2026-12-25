@@ -1,3 +1,20 @@
+// The save format uses 'ice' for all obstacles. Only the presentation varies.
+// Each position is a cell in the 3 x 3 transparent sprite sheet. Ice remains vector art.
+function shell(name,task,nearby,slot,tint,shade){
+  return {name,task,nearby,tint,shade,position:slot==null?'0% 0%':(slot%3)*50+'% '+Math.floor(slot/3)*50+'%'};
+}
+const shells={
+  forest:shell('Корни','Распутать корни','с корнями',0,'#ffce84','#79421e'),
+  desert:shell('Песчаник','Разбить песчаник','с песчаником',1,'#ffe1a0','#93431c'),
+  ocean:shell('Водоросли','Убрать водоросли','с водорослями',2,'#84ffcd','#006153'),
+  ice:shell('Лёд','Разбить лёд','со льдом',null,'#d7ffff','#15528d'),
+  volcano:shell('Базальт','Расколоть базальт','с базальтом',3,'#ffaf5b','#86270f'),
+  sakura:shell('Ветви','Раздвинуть ветви','с ветвями',4,'#ffcde3','#963957'),
+  mushroom:shell('Грибница','Убрать грибницу','с грибницей',5,'#ffe9c8','#914924'),
+  cave:shell('Аметист','Расколоть аметист','с аметистом',6,'#e5bfff','#62319e'),
+  jungle:shell('Лианы','Срезать лианы','с лианами',7,'#d9ff82','#286621'),
+  sky:shell('Тучи','Развеять тучи','с тучами',8,'#fff3c0','#4d5596')
+};
 // Save data uses stable color indices. Biome art and text are derived from the level.
 const places = [
   ['forest','Зачарованный лес','Яблоко Лист Звезда Капля Цветок Жёлудь','Яблоки Листья Звёзды Капли Цветы Жёлуди',
@@ -22,7 +39,7 @@ const places = [
    '415285 33416f 354273 202441 fff1b5 feac74','25%'],
 ].map(([id,title,single,plural,palette,focus])=>({
   id,title,labels:single.split(' ').map(s=>s.replaceAll('_',' ')),names:plural.split(' '),
-  colors:palette.split(' ').map(hex=>'#'+hex),focus
+  colors:palette.split(' ').map(hex=>'#'+hex),focus,shell:shells[id]
 }));
 
 function placeFor(level){
@@ -49,11 +66,15 @@ function imagePath(file){
   return localImages.get(file);
 }
 const sceneryKeys=['light','dark','surface','shade','high','low'];
+document.documentElement.style.setProperty('--shells','url("'+imagePath('shells.webp')+'")');
 function decorate(node,place,landscape){
   node.dataset.biome=place.id;
   const style=node.style;
   const file=place.id+'-icons.webp';
   style.setProperty('--tokens','url("'+imagePath(file)+'")');
+  style.setProperty('--shell-position',place.shell.position);
+  style.setProperty('--shell-tint',place.shell.tint);
+  style.setProperty('--shell-shade',place.shell.shade);
   if(!landscape)return;
   style.setProperty('--scene','url("'+imagePath(place.id+'.webp')+'")');
   style.setProperty('--focus',place.focus);

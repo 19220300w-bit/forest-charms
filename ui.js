@@ -20,6 +20,14 @@ $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await docume
 document.onfullscreenchange=()=>{const a=$('fullscreen');a.innerHTML=icon(document.fullscreenElement?'exit':'full');a.title=document.fullscreenElement?'Выйти из полноэкранного режима':'На весь экран';a.setAttribute('aria-label',a.title)};
 const powerLabel={row:'Ветер',boom:'Вспышка',rain:'Радуга',fly:'Светлячок'};
 function gem(type){return '<span aria-hidden="true" class="gem '+type+'">'+marks[type]+'</span>'}
+function shellArt(location){
+  return location.id==='ice'?icon('ice','shell ice'):'<i class="shell material" aria-hidden="true"></i>';
+}
+function goalArt(g,location){
+  if(typeof g.id==='number')return '<i class="piece p'+g.id+'"></i>';
+  if(g.id==='ice')return shellArt(location);
+  return icon(g.id==='bonus'?'spark':g.id);
+}
 $('recipes').innerHTML=Object.entries(combinations).map(([id,[name,description]])=>{
  const [a,b]=id.split('-');
  return '<div class="recipe" data-key="'+id+'"><div class="pair">'+gem(a)+' + '+gem(b)+'</div><div><strong>'+name+'</strong><small>'+powerLabel[a]+' + '+powerLabel[b]+'</small>'+description+'</div></div>';
@@ -88,11 +96,7 @@ function saveCard(card, game, time) {
     const item=document.createElement('span');
     const img=document.createElement('span');
     img.className='gicon';
-    if(typeof g.id==='number') {
-      const piece=document.createElement('i');
-      piece.className='piece p'+g.id;
-      img.append(piece);
-    } else img.innerHTML=icon(g.id==='bonus'?'spark':g.id);
+    img.innerHTML=goalArt(g,destination);
     item.append(img,document.createTextNode(g.n+' / '+g.max));
     item.setAttribute('aria-label',goalName(g,destination)+' '+g.n+' из '+g.max);
     goalsList.append(item);
@@ -186,7 +190,7 @@ $('patterns').innerHTML=[
  ['1111','4 в ряд · Ветер ↔ ↕','Очищает ряд или столбец вдоль собранной линии.'],
  ['11111','5 и больше · Радуга ◉','Собирает фишки одного цвета.'],
  ['100100111','Угол, Т или крест · Вспышка ✹','Очищает квадрат 3 × 3 вокруг себя.'],
- ['1111','Квадрат 2 × 2 · Светлячок ✦','Ищет лёд, затем нужную для цели фишку.']
+ ['1111','Квадрат 2 × 2 · Светлячок ✦','Сначала ищет преграду, затем нужную для цели фишку.']
 ].map(([shape,title,body],k)=>'<div class="how"><div class="pattern" style="grid-template-columns:repeat('+[3,4,5,3,2][k]+',9px)">'+[...shape].map(c=>'<i style="opacity:'+c+'"></i>').join('')+'</div><div><strong>'+title+'</strong>'+body+'</div></div>').join('');
 const cells=ids.map(i=>{
  const el=document.createElement('button');el.className='cell'+((col(i)+row(i))%2?' dark':'');el.dataset.index=i;
@@ -196,21 +200,26 @@ function draw(){
  state.b.forEach((t,i)=>{
  const a=cells[i];a.classList.toggle('frozen',!!t.h);a.classList.toggle('bonus',!!t.s);
  a.dataset.power=t.s;
- a.setAttribute('aria-label',(row(i)+1)+', '+(col(i)+1)+'. '+place.labels[t.c]+(t.h?', лёд, слоёв '+t.h:'')+(t.s?', '+effects[t.s]:''));
+ a.setAttribute('aria-label',(row(i)+1)+', '+(col(i)+1)+'. '+place.labels[t.c]+(t.h?', '+place.shell.name.toLowerCase()+', слоёв '+t.h:'')+(t.s?', '+effects[t.s]:''));
  const piece='<i class="piece p'+t.c+'"></i>';
  // The first child moves as one unit, including the bonus border and badge.
  const token=t.s?'<span class="bonus-token">'+piece+gem(t.s)+'</span>':piece;
- a.innerHTML=token+(t.h?icon('ice','ice')+(t.h>1?'<span class="depth">2</span>':''):'')
+ a.innerHTML=token+(t.h?shellArt(place)+(t.h>1?'<span class="depth">2</span>':''):'')
  })
 }
 function goals(init=false){
  $('level').textContent='Уровень '+state.level;
  if(init){
- $('goals').innerHTML=state.goals.map(g=>'<div class="goal" title="'+goalName(g,place)+'"><div class="gicon">'+(typeof g.id==='number'?'<i class="piece p'+g.id+'"></i>':icon(g.id==='bonus'?'spark':g.id))+'</div><div class="detail"><div class="desc"><span>'+(g.id==='ice'?'<b class="verb">Разбить </b>лёд':goalName(g,place))+'</span><span></span></div><div class="track"><i></i></div></div></div>').join('')
+ $('shellSample').innerHTML='<i class="piece p3"></i>'+shellArt(place);
+ $('shellTask').textContent=place.shell.task;
+ $('goals').innerHTML=state.goals.map(g=>{
+   const label=g.id==='ice'?place.shell.name:goalName(g,place);
+   return '<div class="goal"><div class="gicon">'+goalArt(g,place)+'</div><div class="detail"><div class="desc"><span>'+label+'</span><span></span></div><div class="track"><i></i></div></div></div>';
+ }).join('')
  }
  state.goals.forEach((g,i)=>{
  const el=$('goals').children[i],done=g.n===g.max;
- const help=g.id==='chain'?'Каскад — новая комбинация после падения фишек. За ход засчитывается один каскад.':g.id==='bonus'?'Создавайте бонусы из четырёх и более фишек':g.id==='ice'?'Разбейте весь лёд комбинациями рядом с ним':'Соберите фишки «'+place.names[g.id]+'»';
+ const help=g.id==='chain'?'Каскад — новая комбинация после падения фишек. За ход засчитывается один каскад.':g.id==='bonus'?'Создавайте бонусы из четырёх и более фишек':g.id==='ice'?'Соберите комбинацию рядом '+place.shell.nearby+' или используйте бонус':'Соберите фишки «'+place.names[g.id]+'»';
  el.title=help;el.onclick=()=>toast(help,3300);
  el.classList.toggle('done',done);el.setAttribute('aria-label',goalName(g,place)+' '+g.n+' из '+g.max);
  el.querySelector('.desc span:last-child').textContent=done?'✓ '+g.max:g.n+' / '+g.max;
@@ -251,12 +260,12 @@ function check(){
  else if(!moves(state.b).length&&!state.b.some(t=>t.s))showDialog(false)
 }
 function init(){clearChoice();place=enterPlace(state.level);draw();goals(true);check()}
-function burst(i,frost=false,count=5){
+function burst(i,fragment=false,count=5){
  if(reduced)return;
  for(let n=0;n<count;n++){
  const a=document.createElement('i'),angle=Math.random()*6.283,r=16+Math.random()*38;
  a.style.left=(col(i)+.5)*12.5+'%';a.style.top=(row(i)+.5)*12.5+'%';
- if(frost){a.style.background='#dbffff';a.style.boxShadow='0 0 8px #61ddff'}
+ if(fragment)a.className='fragment';
  $('fx').append(a);
  a.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translate('+r*Math.cos(angle)+'px,'+r*Math.sin(angle)+'px) scale(.3)'}],{duration:380,easing:'ease-out'}).onfinish=()=>a.remove()
  }
@@ -304,7 +313,13 @@ async function play(i,j){
  for(const k of clear){
  burst(k,false,clear.size>15?2:5);animate(cells[k].firstChild,[{transform:'scale(1)'},{transform:'scale(1.14)',offset:.28},{transform:'scale(0)',opacity:0}],200)
  }
- for(const k of damage){burst(k,true);animate(cells[k].querySelector('.ice'),[{transform:'scale(1.15)'},{opacity:0,transform:'scale(.78)'}],200)}
+ for(const k of damage){
+   burst(k,true);
+   const hit=b[k].h
+     ? [{transform:'scale(1)'},{transform:'scale(.85) rotate(-6deg)',offset:.45},{transform:'scale(1)'}]
+     : [{transform:'scale(1)'},{transform:'scale(1.14)',offset:.3},{opacity:0,transform:'scale(.75) rotate(9deg)'}];
+   animate(cells[k].querySelector('.shell'),hit,200)
+ }
  goals();await sleep(194);
  // A new bonus may land several rows below the cell that created it.
  const created=Array.from(born.keys(),i=>b[i]);
@@ -323,7 +338,7 @@ async function play(i,j){
 function select(i){
  if(busy||end.open||arrival.open||guide.open||transfer.open)return;
  const t=state.b[i];
- if(t.h){clearChoice();toast('Соберите комбинацию рядом со льдом');animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
+ if(t.h){clearChoice();toast('Соберите комбинацию рядом '+place.shell.nearby);animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
  if(selected===i){if(t.s)play(i,i);else clearChoice();return}
  if(selected>=0&&near(selected).includes(i)){play(selected,i);return}
  clearChoice();selected=i;cells[i].classList.add('chosen');

@@ -1,10 +1,10 @@
 const prefix = 'forest-charms-' + self.registration.scope;
-const cacheName = prefix + 'v3.0.1';
+const cacheName = prefix + 'v3.1.0';
 const biomes = ['forest','desert','ocean','ice','volcano','sakura','mushroom','cave','jungle','sky'];
 const absolute = path=>new URL(path,self.registration.scope).href;
 const files = [
   './', './index.html', './style.css', './core.js', './game.js', './biomes.js', './saves.js', './ui.js', './offline.js',
-  './manifest.webmanifest', './icon-192.png', './icon-512.png', './touch-icon.png', './previews.json',
+  './manifest.webmanifest', './icon-192.png', './icon-512.png', './touch-icon.png', './previews.json', './shells.webp',
   ...biomes.map(id=>'./'+id+'-icons.webp')
 ];
 const known = new Set(files.map(absolute));
