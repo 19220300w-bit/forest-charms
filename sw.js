@@ -1,5 +1,5 @@
 const prefix = 'forest-charms-' + self.registration.scope;
-const cacheName = prefix + 'v3.0.0';
+const cacheName = prefix + 'v3.0.1';
 const biomes = ['forest','desert','ocean','ice','volcano','sakura','mushroom','cave','jungle','sky'];
 const absolute = path=>new URL(path,self.registration.scope).href;
 const files = [

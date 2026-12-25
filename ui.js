@@ -197,7 +197,10 @@ function draw(){
  const a=cells[i];a.classList.toggle('frozen',!!t.h);a.classList.toggle('bonus',!!t.s);
  a.dataset.power=t.s;
  a.setAttribute('aria-label',(row(i)+1)+', '+(col(i)+1)+'. '+place.labels[t.c]+(t.h?', лёд, слоёв '+t.h:'')+(t.s?', '+effects[t.s]:''));
- a.innerHTML='<i class="piece p'+t.c+'"></i>'+(t.h?icon('ice','ice')+(t.h>1?'<span class="depth">2</span>':''):'')+(t.s?gem(t.s):'')
+ const piece='<i class="piece p'+t.c+'"></i>';
+ // The first child moves as one unit, including the bonus border and badge.
+ const token=t.s?'<span class="bonus-token">'+piece+gem(t.s)+'</span>':piece;
+ a.innerHTML=token+(t.h?icon('ice','ice')+(t.h>1?'<span class="depth">2</span>':''):'')
  })
 }
 function goals(init=false){
@@ -258,12 +261,10 @@ function burst(i,frost=false,count=5){
  a.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translate('+r*Math.cos(angle)+'px,'+r*Math.sin(angle)+'px) scale(.3)'}],{duration:380,easing:'ease-out'}).onfinish=()=>a.remove()
  }
 }
-function moving(i,j,reverse){
-
- for(const el of cells[i].children){
- const a=[{translate:'0 0'},{translate:(col(j)-col(i))*cells[i].clientWidth+'px '+(row(j)-row(i))*cells[i].clientHeight+'px'}];
- animate(el,reverse?a.reverse():a,145,'ease-in-out')
- }
+function moving(i,j){
+ const step=board.getBoundingClientRect().width/N;
+ const delta=(col(j)-col(i))*step+'px '+(row(j)-row(i))*step+'px';
+ animate(cells[i].firstElementChild,[{translate:'0 0'},{translate:delta}],145,'ease-in-out')
 }
 async function play(i,j){
  if(busy)return;
@@ -305,13 +306,16 @@ async function play(i,j){
  }
  for(const k of damage){burst(k,true);animate(cells[k].querySelector('.ice'),[{transform:'scale(1.15)'},{opacity:0,transform:'scale(.78)'}],200)}
  goals();await sleep(194);
+ // A new bonus may land several rows below the cell that created it.
+ const created=Array.from(born.keys(),i=>b[i]);
  const distances=drop(b);draw();
+ const step=board.getBoundingClientRect().height/N;
  let ms=150;
  for(const [k,d] of Object.entries(distances)){
  const len=145+Math.sqrt(d)*55;ms=Math.max(ms,len);
- for(const el of cells[k].children)animate(el,[{translate:'0 -'+(cells[k].offsetHeight*d)+'px',opacity:.15},{translate:'0 3px',offset:.84,opacity:1},{translate:'0 0'}],len,'ease-out')
+ animate(cells[k].firstElementChild,[{translate:'0 -'+step*d+'px',opacity:b[k].s?1:.15},{translate:'0 3px',offset:.84,opacity:1},{translate:'0 0'}],len,'ease-out')
  }
- for(const [k,s] of born)animate(cells[k].firstChild,[{transform:'scale(.2)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],280);
+ for(const token of created)animate(cells[b.indexOf(token)].firstElementChild,[{transform:'scale(.2)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],280);
  depth++;await sleep(ms);matches=formations(b);action=[]
  }while(matches.length);
  check()

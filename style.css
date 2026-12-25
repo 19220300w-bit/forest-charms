@@ -58,7 +58,8 @@ button.primary{background:linear-gradient(#ffe7a0 0%,#ffd674 40%,#efae45 100%);c
 .cell.frozen .piece{filter:saturate(.79) brightness(1.2);inset:15%}
 .depth{position:absolute;right:5%;bottom:6%;border-radius:50%;background:#154583;border:1.5px solid #d2feff;color:white;font-weight:750;font-size:calc(var(--sz)*.025);width:1.5em;height:1.5em;display:grid;place-items:center;box-shadow:0 2px 5px #001a2b}
 .bonus .piece{filter:drop-shadow(0 0 5px #fff8ac) drop-shadow(0 0 10px #ffb530b0)}
-.bonus:before,.chosen:after,.hinted:after{content:"";position:absolute;inset:4%;border:2px solid #ffe287;border-radius:20%;box-shadow:inset 0 0 14px #ffc32999;pointer-events:none}
+.bonus-token{position:absolute;inset:0;pointer-events:none}
+.bonus-token:before,.chosen:after,.hinted:after{content:"";position:absolute;inset:4%;border:2px solid #ffe287;border-radius:20%;box-shadow:inset 0 0 14px #ffc32999;pointer-events:none}
 .chosen:after,.hinted:after{border:3px solid #fff2a0;background:#ffeb7322;box-shadow:inset 0 0 20px #ffc83fb3,0 0 6px #ffe482;z-index:1}
 .hinted:after{animation:pulse .75s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.4}to{opacity:1}}
@@ -92,7 +93,7 @@ button{font-family:inherit}
 .gem.boom{background:linear-gradient(#ffebc4,#ff9461);color:#782c0d}
 .gem.rain{background:conic-gradient(#f28aff,#7df6ff,#72ff8c,#ffe864,#ff5763,#f28aff);color:#34236a}
 .cell .gem{position:absolute;right:1%;bottom:1%;font-size:clamp(13px,calc(var(--sz)*.032),23px);box-shadow:0 0 7px #ffc347,0 2px 3px #001726;pointer-events:none}
-.cell.partner:before{border:3px solid #94ffdd;animation:pulse .65s infinite alternate;box-shadow:inset 0 0 20px #2efeb1,0 0 6px #96ffc3}
+.partner .bonus-token:before{border:3px solid #94ffdd;animation:pulse .65s infinite alternate;box-shadow:inset 0 0 20px #2efeb1,0 0 6px #96ffc3}
 .depth{font-size:max(12px,calc(var(--sz)*.025))}
 .flash.aurora{background:radial-gradient(transparent 27%,#a5fffd88 48%,#fff799 60%,transparent 68%);width:280%;height:280%}
 dialog{max-height:calc(var(--H) - 22px);padding:24px;overscroll-behavior:contain}
