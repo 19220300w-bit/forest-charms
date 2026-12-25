@@ -1,5 +1,5 @@
 const prefix = 'forest-charms-' + self.registration.scope;
-const cacheName = prefix + 'v2.0.0';
+const cacheName = prefix + 'v2.1.0';
 const files = [
   './', './index.html', './style.css', './core.js', './game.js', './ui.js', './offline.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './touch-icon.png',
@@ -9,7 +9,7 @@ const known = new Set(files.map(path => new URL(path, self.registration.scope).h
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(
     files.map(path => new Request(path, {cache:'reload'}))
-  )));
+  )).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {

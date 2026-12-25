@@ -3,33 +3,17 @@ const board=$('board'),guide=$('guide'),end=$('end'),key='forest.charms.v1';
 const marks={row:'↔',col:'↕',fly:'✦',rain:'◉',boom:'✹'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=n=>new Promise(res=>setTimeout(res,reduced?0:n));
-let state,voice=true,soundCtx,selected=-1,busy=false,drag=null,timer;
+let state,selected=-1,busy=false,drag=null,timer;
 try{
  const save=JSON.parse(localStorage.getItem(key));
- if(save&&save.state.b.length===64&&save.state.b.every(t=>Number.isInteger(t.c))&&!formations(save.state.b).length){state=save.state;voice=save.voice}
+ if(save&&save.state.b.length===64&&save.state.b.every(t=>Number.isInteger(t.c))&&!formations(save.state.b).length){state=save.state}
 }catch{}
 if(!state)state=start(1);
-function save(){try{localStorage.setItem(key,JSON.stringify({state,voice}))}catch{}}
-function chime(pitch=600,time=.13,volume=.06){
- if(!voice)return;
- try{
- soundCtx??=new (window.AudioContext||window.webkitAudioContext)();
- if(soundCtx.state==='suspended')soundCtx.resume();
- const o=soundCtx.createOscillator(),gain=soundCtx.createGain(),t=soundCtx.currentTime;
- o.type='sine';o.frequency.setValueAtTime(pitch,t);o.frequency.exponentialRampToValueAtTime(pitch*1.48,t+time*.6);
- gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.009);gain.gain.exponentialRampToValueAtTime(.0001,t+time);
- o.connect(gain);gain.connect(soundCtx.destination);o.start();o.stop(t+time+.01)
- }catch{}
-}
+function save(){try{localStorage.setItem(key,JSON.stringify({state}))}catch{}}
 function toast(msg,duration=2200){
  clearTimeout(timer);$('toast').textContent=msg;$('toast').classList.toggle('show',!!msg);
  timer=setTimeout(()=>$('toast').classList.remove('show'),duration)
 }
-function audioIcon(){
- const a=$('audio');a.innerHTML=icon(voice?'sound':'mute');a.title=voice?'Выключить звук':'Включить звук';a.setAttribute('aria-label',a.title)
-}
-audioIcon();
-$('audio').onclick=()=>{voice=!voice;chime();audioIcon();if(!busy)save()};
 if(!document.fullscreenEnabled)$('fullscreen').style.display='none';
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('Полный экран недоступен')}};
 document.onfullscreenchange=()=>{const a=$('fullscreen');a.innerHTML=icon(document.fullscreenElement?'exit':'full');a.title=document.fullscreenElement?'Выйти из полноэкранного режима':'На весь экран';a.setAttribute('aria-label',a.title)};
@@ -45,8 +29,13 @@ function openGuide(combos){
  $('combined').setAttribute('aria-pressed',combos);
  $('rules').hidden=combos;
  $('fusions').hidden=!combos;
+ const available=new Set();
+ for(const [i,j] of pairs){
+   const a=state.b[i], b=state.b[j];
+   if(a.s && b.s && !a.h && !b.h)available.add(duoKey(a.s,b.s));
+ }
  for(const recipe of $('recipes').children){
-   const active=recipe.dataset.key===$('book').dataset.pair;
+   const active=available.has(recipe.dataset.key);
    recipe.style.order=active?-1:0;
    recipe.classList.toggle('available',active)
  }
@@ -54,7 +43,7 @@ function openGuide(combos){
  guide.scrollTop=0;
 }
 $('help').onclick=$('basic').onclick=()=>openGuide(false);
-$('book').onclick=$('combined').onclick=()=>openGuide(true);
+$('combined').onclick=()=>openGuide(true);
 guide.querySelectorAll('.close,.ok').forEach(el=>el.onclick=()=>guide.close());
 guide.onclick=e=>{if(e.target===guide&&e.offsetX<0)guide.close()};
 $('patterns').innerHTML=[
@@ -68,15 +57,6 @@ const cells=ids.map(i=>{
  const el=document.createElement('button');el.className='cell'+((col(i)+row(i))%2?' dark':'');el.dataset.index=i;
  el.tabIndex=i===0?0:-1;board.append(el);return el
 });
-function showPair(a) {
- const btn=$('book');
- btn.classList.toggle('ready',!!a);
- btn.dataset.pair=a ? duoKey(state.b[a[0]].s,state.b[a[1]].s) : '';
- btn.querySelector('span').textContent=a
-   ? 'Слияние «'+combinations[btn.dataset.pair][0]+'»'
-   : 'Слияние бонусов';
- btn.setAttribute('aria-label','Справочник слияний бонусов');
-}
 function draw(){
  state.b.forEach((t,i)=>{
  const a=cells[i];a.classList.toggle('frozen',!!t.h);a.classList.toggle('bonus',!!t.s);
@@ -103,7 +83,7 @@ function animate(el,frames,ms,curve='ease-out'){
  if(!reduced&&el)el.animate(frames,{duration:ms,easing:curve})
 }
 function clearChoice(){
- selected=-1;if(state.b.length)showPair(comboPair(state.b));cells.forEach(el=>el.classList.remove('chosen','hinted','partner'));toast('')
+ selected=-1;cells.forEach(el=>el.classList.remove('chosen','hinted','partner'));toast('')
 }
 function showDialog(victory){
  end.querySelector('h1').textContent=victory?'Уровень '+state.level+' пройден!':'Ходов больше нет';
@@ -114,7 +94,7 @@ function showDialog(victory){
  end.showModal()
 }
 function check(){
- save();busy=false;showPair(comboPair(state.b));
+ save();busy=false;
  if(won(state))showDialog(true);
  else if(!moves(state.b).length&&!state.b.some(t=>t.s))showDialog(false)
 }
@@ -147,20 +127,17 @@ async function play(i,j){
  }
  let matches=formations(b),action=[j,i],depth=0;
  if(!matches.length&&!b[i].s&&!b[j].s){
- chime(150);moving(i,j);moving(j,i);await sleep(140);swap(b,i,j);draw();busy=false;return
+ moving(i,j);moving(j,i);await sleep(140);swap(b,i,j);draw();busy=false;return
  }
  do{
  if(depth===1)countCascade(state);
  const {clear,damage,born,triggers,combo}=wave(state,matches,action);
  if(combo){
    const label=combinations[combo][0];
-   $('book').querySelector('span').textContent=label+'!';
    toast(label+'!',1050);
-   chime(265,.38,.09);
    for(const n of action)animate(cells[n],[{filter:'brightness(1)'},{filter:'brightness(2.5)'},{filter:'brightness(1)'}],230);
    await sleep(135);
  }
- chime(damage.size?840:470+Math.min(7,depth)*80,.21);
  for(const t of triggers){
  if(!reduced&&['row','col','boom','aurora'].includes(t.s)){
  const ring=document.createElement('span');ring.className='flash '+t.s;$('fx').append(ring);
@@ -193,21 +170,19 @@ async function play(i,j){
 function select(i){
  if(busy||end.open||guide.open)return;
  const t=state.b[i];
- if(t.h){clearChoice();chime(260);toast('Соберите комбинацию рядом со льдом');animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
+ if(t.h){clearChoice();toast('Соберите комбинацию рядом со льдом');animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
  if(selected===i){if(t.s)play(i,i);else clearChoice();return}
  if(selected>=0&&near(selected).includes(i)){play(selected,i);return}
- clearChoice();selected=i;cells[i].classList.add('chosen');chime(420,.09,.03);
+ clearChoice();selected=i;cells[i].classList.add('chosen');
  if(t.s){
    const partners=near(i).filter(j=>state.b[j].s);
    if(partners.length){
      for(const j of partners)cells[j].classList.add('partner');
-     showPair([i,partners[0]]);
    }else toast(effects[t.s]+' · Нажмите ещё раз')
  }
 }
 board.onpointerdown=e=>{
  const a=e.target.closest('.cell');if(!a||busy||e.button!==0||drag||!e.isPrimary)return;
- if(voice && !soundCtx)chime(240,.04,.001);
  drag={x:e.clientX,y:e.clientY,i:+a.dataset.index,id:e.pointerId};board.setPointerCapture(e.pointerId);
 };
 function swipe(e,up){
@@ -238,10 +213,9 @@ $('tip').onclick=()=>{
  if(!a){const k=state.b.findIndex(t=>t.s);if(k===-1)return showDialog(false);a=[k];toast('Нажмите на бонус дважды')}
  for(const i of a)cells[i].classList.add('hinted');
  if(a.length===2&&a.every(i=>state.b[i].s))toast('Поменяйте подсвеченные бонусы местами');
- chime(790)
 };
 async function mix(){
- if(busy)return;busy=true;clearChoice();chime(320,.3);
+ if(busy)return;busy=true;clearChoice();
  for(const i of ids)if(!state.b[i].h)animate(cells[i].firstChild,[{transform:'scale(1)'},{transform:'scale(.08) rotate(90deg)'}],145);
  await sleep(138);resetBoard(state);draw();
  for(const i of ids)if(!state.b[i].h)animate(cells[i].firstChild,[{transform:'scale(.08) rotate(-90deg)'},{transform:'scale(1)'}],230);

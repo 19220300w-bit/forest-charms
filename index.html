@@ -22,25 +22,22 @@
 <symbol id="chain" viewBox="0 0 24 24"><path d="M5 4L12 10 19 4M5 12L12 18 19 12" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10 1Q11 11 20 12Q11 13 10 23Q9 13 0 12Q9 11 10 1M19 0Q19 5 24 5Q19 5 19 10Q19 5 14 5Q19 5 19 0"/></symbol>
 <symbol id="corner" viewBox="0 0 60 60"><g fill="url(#gold)" stroke="#654420" stroke-width=".8"><path d="M6 28Q2 3 27 7Q13 17 6 28"/><path d="M15 15Q28 4 52 8Q42 15 15 15M15 15Q3 29 8 52Q16 40 15 15"/><path d="M12 13Q24 12 29 28Q15 25 12 13"/></g><path d="M9 9L25 25M14 14L39 10M14 14L10 39" stroke="#96622d" stroke-width="1" fill="none"/><circle cx="10" cy="10" r="4" stroke="#ffe49b" fill="#38a98c"/></symbol>
-<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
-<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M16 15L22 9"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></symbol>
 <symbol id="exit" viewBox="0 0 24 24"><path d="M4 9H9V4M15 4V9H20M20 15H15V20M9 20V15H4"/></symbol>
 <symbol id="hint" viewBox="0 0 24 24"><path d="M9 17C9 14 5.5 13 5.5 8.8A6.5 6.5 0 0 1 18.5 8.8C18.5 13 15 14 15 17ZM10 20H14M11 22H13M12 17V11L10 9M12 11L14 9"/></symbol>
 <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6H5Q8 6 11 11L14 16Q16 18 18 18H21M3 18H5Q8 18 9 15M14 8Q16 6 18 6H21M18 3L21 6 18 9M18 15L21 18 18 21"/></symbol>
-<symbol id="infinity" viewBox="0 0 24 24"><path d="M12 12C9 8 8 7 6 7A5 5 0 0 0 6 17C10 17 14 7 18 7A5 5 0 0 1 18 17Q16 17 12 12"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></symbol>
 </defs></svg>
 <div class="motes" aria-hidden="true"></div>
 <header><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="url(#gold)"><path d="M31 58Q6 54 4 25Q28 30 31 58M34 58Q37 30 61 25Q59 54 34 58M32 44Q13 25 32 5Q51 25 32 44"/><path d="M9 4Q10 14 19 15Q10 16 9 26Q8 16 0 15Q8 14 9 4M52 2Q53 11 60 12Q53 13 52 22Q51 13 44 12Q51 11 52 2"/></g><path d="M32 48V17M31 58L13 35M34 58L52 35" fill="none" stroke="#755333" stroke-width="2"/></svg>Лесные чары</div>
-<nav><button id="help" aria-label="Как играть" title="Как играть">?</button><button id="audio"></button><button id="fullscreen" aria-label="На весь экран" title="На весь экран"><svg><use href="#full"/></svg></button></nav></header>
+<nav><button id="help" aria-label="Как играть" title="Как играть">?</button><button id="fullscreen" aria-label="На весь экран" title="На весь экран"><svg><use href="#full"/></svg></button></nav></header>
 <main><aside><section class="panel">
-<div class="level"><h1 id="level"></h1><div class="limit"><svg><use href="#infinity"/></svg>Ходы без лимита</div></div>
+<div class="level"><h1 id="level"></h1></div>
 <div class="rule"><b></b></div>
 <h2>Цели уровня</h2><div id="goals" aria-live="polite" aria-label="Цели уровня"></div>
 </section>
 <div class="actions"><button class="primary" id="tip"><svg><use href="#hint"/></svg>Подсказка</button><button id="mix"><svg><use href="#shuffle"/></svg>Перемешать</button></div>
- <button id="book"><svg><use href="#spark"/></svg><span>Слияние бонусов</span><svg class="chevron" viewBox="0 0 20 20"><path d="M7 4L13 10 7 16"/></svg></button></aside>
+</aside>
 <div class="frame"><div id="board" role="group" aria-label="Игровое поле 8 на 8"></div>
 <svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg>
 <div id="fx"></div><div id="toast" role="status"></div></div></main>
@@ -48,7 +45,8 @@
 <h1>Как играть</h1>
  <div id="tabs"><button id="basic" aria-pressed="true">Правила</button><button id="combined" aria-pressed="false">Слияния</button></div>
  <div id="rules">
-<p>Соберите все цели уровня. Проведите пальцем или мышью от фишки к соседней либо нажмите на них по очереди. Менять можно по горизонтали и вертикали.</p>
+<p>Чтобы пройти уровень, выполните все цели. <strong>Количество ходов не ограничено.</strong></p>
+<p>Проведите от одной фишки к соседней или нажмите на них по очереди. Менять фишки местами можно по горизонтали и вертикали.</p>
 <div class="how"><span class="sample"><i class="piece p3"></i><svg class="ice"><use href="#ice"/></svg></span><div><strong>Ледяная оболочка</strong>Фишка во льду неподвижна и не входит в комбинации. Соберите группу вплотную к ней по стороне или зацепите бонусом. За одно срабатывание снимается один слой. Цифра 2 означает двойной лёд.</div></div>
 <div id="patterns"></div>
 <p>Нажмите на бонус дважды или поменяйте с соседом. Бонус также сработает в комбинации. При обмене радуга собирает цвет соседней фишки.</p>
