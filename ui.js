@@ -1,8 +1,12 @@
 const $=id=>document.getElementById(id),icon=(id,cl='')=>'<svg class="'+cl+'" aria-hidden="true"><use href="#'+id+'"/></svg>';
 const board=$('board'),guide=$('guide'),end=$('end'),key='forest.charms.v1';
 const marks={row:'↔',col:'↕',fly:'✦',rain:'◉',boom:'✹'};
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sleep=n=>new Promise(res=>setTimeout(res,reduced?0:n));
+const sleep=n=>new Promise(res=>setTimeout(res,n));
+const themeKey=key+'.theme';
+try{
+  const saved=localStorage.getItem(themeKey);
+  if(themes.has(saved))activeTheme=saved;
+}catch{}
 const progress=new ProgressStore(key,()=>localStorage,()=>navigator.locks);
 const initial=progress.load();
 let resumed;
@@ -21,6 +25,7 @@ document.onfullscreenchange=()=>{const a=$('fullscreen');a.innerHTML=icon(docume
 const powerLabel={row:'Ветер',boom:'Вспышка',rain:'Радуга',fly:'Светлячок'};
 function gem(type){return '<span aria-hidden="true" class="gem '+type+'">'+marks[type]+'</span>'}
 function shellArt(location){
+  if(location===pharmacy)return icon('blister','shell blister');
   return location.id==='ice'?icon('ice','shell ice'):'<i class="shell material" aria-hidden="true"></i>';
 }
 function goalArt(g,location){
@@ -51,7 +56,7 @@ function openGuide(combos){
  if(!guide.open)guide.showModal();
  guide.scrollTop=0;
 }
-// The dropdown is a disclosure containing two ordinary, tabbable buttons.
+// Keep keyboard order in sync with the menu.
 const mainMenu=$('gameMenu'), menuButton=$('toggleMenu'), choices=$('choices');
 const transfer=$('transfer'), picker=$('saveFile');
 let pending=null, readId=0;
@@ -71,8 +76,9 @@ mainMenu.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp') {
     e.preventDefault();
     setMenu(true);
-    const first=e.target===menuButton ? e.key==='ArrowDown' : e.target===$('saves');
-    $(first?'help':'saves').focus();
+    const items=Array.from(choices.children),step=e.key==='ArrowDown'?1:-1;
+    const current=e.target===menuButton?(step===1?-1:0):items.indexOf(e.target);
+    items[(current+step+items.length)%items.length].focus();
   }
 });
 function openChoice(open) {
@@ -83,9 +89,42 @@ function openChoice(open) {
 }
 $('help').onclick=()=>openChoice(()=>openGuide(false));
 
+const appearance=$('appearance');
+$('themeMenu').onclick=()=>openChoice(()=>{
+  for(const option of appearance.querySelectorAll('[data-choice]')){
+    const id=option.dataset.choice;
+    const sample=themes.get(id)(state.level);
+    decorate(option,sample,true);
+    option.setAttribute('aria-pressed',String(id===activeTheme));
+    if(!option.querySelector('.themePieces').childElementCount){
+      for(let i=0;i<6;i++){
+        const slot=document.createElement('span');
+        slot.innerHTML=goalArt({id:i},sample);
+        option.querySelector('.themePieces').append(slot);
+      }
+    }
+  }
+  appearance.showModal();
+  appearance.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  appearance.scrollTop=0;
+});
+appearance.querySelector('.close').onclick=()=>appearance.close();
+appearance.addEventListener('click',event=>{
+  const option=event.target.closest('[data-choice]');
+  if(!option||busy)return;
+  appearance.close();
+  const next=option.dataset.choice;
+  if(next===activeTheme||!themes.has(next))return;
+  activeTheme=next;
+  // Redraw the existing state without creating a move or rotating backups.
+  renderLevel();
+  try{localStorage.setItem(themeKey,activeTheme)}
+  catch{toast('Тема включена до закрытия игры',3200)}
+});
+
 function saveCard(card, game, time) {
   const heading=document.createElement('strong');
-  const destination=placeFor(game.level);
+  const destination=appearanceFor(game.level);
   decorate(card,destination,false);
   heading.textContent='Уровень '+game.level+' · '+destination.title;
   const caption=document.createElement('small');
@@ -123,7 +162,7 @@ function showFiles() {
   $('chapters').replaceChildren();
   for(const saved of progress.history){
     const button=document.createElement('button');
-    button.textContent='Уровень '+saved.state.level+' · '+placeFor(saved.state.level).title;
+    button.textContent='Уровень '+saved.state.level+' · '+appearanceFor(saved.state.level).title;
     button.onclick=()=>{readId++;preview(saved,true)};
     $('chapters').append(button);
   }
@@ -248,7 +287,7 @@ function goals(init=false){
  })
 }
 function animate(el,frames,ms,curve='ease-out'){
- if(!reduced&&el)el.animate(frames,{duration:ms,easing:curve})
+ if(el)el.animate(frames,{duration:ms,easing:curve})
 }
 function clearChoice(){
  selected=-1;board.querySelectorAll('.chosen,.hinted,.partner').forEach(el=>el.classList.remove('chosen','hinted','partner'));toast('')
@@ -345,13 +384,15 @@ function check(persist=true,checkpoint=false){
  if(saveProblem)placeWarning();
  if(persist)return save(checkpoint);
 }
-function init(persist=true,checkpoint=false){
+function renderLevel(){
  clearChoice();place=enterPlace(state.level);draw();goals(true);
+}
+function init(persist=true,checkpoint=false){
+ renderLevel();
  return check(persist,checkpoint);
 }
 const particlePool=[];
 function burst(i,fragment=false,count=5){
- if(reduced)return;
  for(let n=0;n<count;n++){
  const a=particlePool.pop()||document.createElement('i'),angle=Math.random()*6.283,r=16+Math.random()*38;
  a.style.left=(col(i)+.5)*12.5+'%';a.style.top=(row(i)+.5)*12.5+'%';
@@ -393,13 +434,13 @@ async function play(i,j){
    await sleep(135);
  }
  for(const t of triggers){
- if(!reduced&&['row','col','boom','aurora'].includes(t.s)){
+ if(['row','col','boom','aurora'].includes(t.s)){
  const ring=document.createElement('span');ring.className='flash '+t.s;$('fx').append(ring);
  ring.style.left=((col(t.i)+.5)*12.5)+'%';ring.style.top=((row(t.i)+.5)*12.5)+'%';
  if(t.radius===2)ring.style.width=ring.style.height='65%';
  ring.animate([{transform:'translate(-50%,-50%) scale(.05)',opacity:1},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:330,easing:'ease-out'}).onfinish=()=>ring.remove()
  }
- if(t.target!=null&&!reduced){
+ if(t.target!=null){
  const d=document.createElement('i');$('fx').append(d);
  const point=k=>({left:(col(k)+.5)*12.5+'%',top:(row(k)+.5)*12.5+'%',transform:'scale(2)'});
  d.animate([point(t.i),point(t.target)],{duration:200}).onfinish=()=>d.remove()
@@ -432,7 +473,7 @@ async function play(i,j){
  return check()
 }
 function select(i){
- if(busy||end.open||arrival.open||guide.open||transfer.open)return;
+ if(busy||end.open||arrival.open||guide.open||transfer.open||appearance.open)return;
  const t=state.b[i];
  if(t.h){clearChoice();toast('Соберите комбинацию рядом '+place.shell.nearby);animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
  if(selected===i){if(t.s)play(i,i);else clearChoice();return}

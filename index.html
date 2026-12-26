@@ -21,6 +21,36 @@
 </symbol>
 <symbol id="chain" viewBox="0 0 24 24"><path d="M5 4L12 10 19 4M5 12L12 18 19 12" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10 1Q11 11 20 12Q11 13 10 23Q9 13 0 12Q9 11 10 1M19 0Q19 5 24 5Q19 5 19 10Q19 5 14 5Q19 5 19 0"/></symbol>
+<linearGradient id="silver" x1="0" y1="0" x2=".62" y2="1">
+ <stop stop-color="#f3ffff"/><stop offset=".23" stop-color="#9fc9d3"/><stop offset=".45" stop-color="#e8f9ff"/>
+ <stop offset=".72" stop-color="#6f99ad"/><stop offset="1" stop-color="#d5faff"/>
+</linearGradient>
+<linearGradient id="enamel" x1=".2" y1="0" x2=".55" y2="1">
+ <stop stop-color="#adffea"/><stop offset=".42" stop-color="#31cebb"/><stop offset="1" stop-color="#087683"/>
+</linearGradient>
+<radialGradient id="clearFilm" cx=".43" cy=".4" r=".6">
+ <stop stop-color="#edffff" stop-opacity=".06"/><stop offset=".76" stop-color="#2f98ba" stop-opacity=".1"/>
+ <stop offset=".92" stop-color="#82ecff" stop-opacity=".35"/><stop offset="1" stop-color="#092f4c" stop-opacity=".68"/>
+</radialGradient>
+<symbol id="blister" viewBox="0 0 80 80">
+ <rect x="3" y="3" width="74" height="74" rx="13" fill="url(#silver)" fill-opacity=".16" stroke="#062e45" stroke-width="3"/>
+ <path fill="url(#silver)" fill-rule="evenodd" d="M16 3H64Q77 3 77 16V64Q77 77 64 77H16Q3 77 3 64V16Q3 3 16 3ZM40 9a31 31 0 1 0 .01 0Z"/>
+ <rect x="6" y="6" width="68" height="68" rx="10" fill="none" stroke="#487786" stroke-dasharray="1 4" stroke-linecap="round" stroke-width="2.3"/>
+ <circle cx="40" cy="40" r="31" fill="url(#clearFilm)" stroke="#517a92" stroke-width="2.2"/>
+ <circle cx="40" cy="40" r="28.7" fill="none" stroke="#c8f8ff" stroke-opacity=".78" stroke-width="1.7"/>
+ <path d="M15 36Q20 12 42 14Q21 20 15 36M45 66Q62 62 65 45Q64 63 45 66" fill="#fff" opacity=".91"/>
+ <path d="M56 76L76 56V65Q76 76 64 76Z" fill="#7195a8"/>
+ <path d="M55 76L76 55 62 57Q56 57 56 63Z" fill="#f7ffff" stroke="#7696a9"/>
+</symbol>
+<symbol id="clinicCorner" viewBox="0 0 60 60">
+ <path d="M7 53V14Q7 7 14 7H53" fill="none" stroke="#fff" stroke-opacity=".88" stroke-width="1.7"/>
+ <circle cx="13" cy="13" r="12" fill="url(#silver)" stroke="#13475b" stroke-width="1.8"/>
+ <circle cx="13" cy="13" r="9.3" fill="url(#enamel)" stroke="#187a81" stroke-width="1.6"/>
+ <path d="M11 6.6H15V11H19.4V15H15V19.4H11V15H6.6V11H11Z" fill="#f3ffff"/>
+</symbol>
+<symbol id="cardiogram" viewBox="0 0 180 24">
+ <path d="M1 13H56L62 10 67 13H74L80 18 87 2 94 22 101 9 107 13H117L122 10 127 13H179" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/>
+</symbol>
 <symbol id="corner" viewBox="0 0 60 60"><g fill="url(#gold)" stroke="#654420" stroke-width=".8"><path d="M6 28Q2 3 27 7Q13 17 6 28"/><path d="M15 15Q28 4 52 8Q42 15 15 15M15 15Q3 29 8 52Q16 40 15 15"/><path d="M12 13Q24 12 29 28Q15 25 12 13"/></g><path d="M9 9L25 25M14 14L39 10M14 14L10 39" stroke="#96622d" stroke-width="1" fill="none"/><circle cx="10" cy="10" r="4" stroke="#ffe49b" fill="#38a98c"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></symbol>
 <symbol id="exit" viewBox="0 0 24 24"><path d="M4 9H9V4M15 4V9H20M20 15H15V20M9 20V15H4"/></symbol>
@@ -37,6 +67,7 @@
   <div id="choices" hidden>
    <button id="help" title="Как играть"><span aria-hidden="true">?</span>Как играть</button>
    <button id="saves" title="Импорт и экспорт сохранений"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h17m-5-5 5 5-5 5M22 17H5m5-5-5 5 5 5"/></svg>Сохранения</button>
+   <button id="themeMenu" aria-haspopup="dialog" aria-controls="appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2.6 0 3.4-1.8 2.5-3.5s.1-3 2-3h1.2C24 14.5 21 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7" cy="12" r="1.35"/><circle cx="9.5" cy="8" r="1.35"/><circle cx="14" cy="7.5" r="1.35"/><circle cx="17.2" cy="10.4" r="1.35"/></g></svg>Оформление</button>
   </div>
  </div>
 <button id="fullscreen" aria-label="На весь экран" title="На весь экран"><svg><use href="#full"/></svg></button></nav></header>
@@ -49,7 +80,24 @@
 </aside>
 <div class="frame"><div id="board" role="group" aria-label="Игровое поле 8 на 8"></div>
 <svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg>
+<svg class="pulseLine" aria-hidden="true"><use href="#cardiogram"/></svg>
+<svg class="pulseLine lower" aria-hidden="true"><use href="#cardiogram"/></svg>
 <div id="fx"></div><div id="toast" role="status"></div></div></main>
+<dialog id="appearance" aria-labelledby="lookTitle" aria-describedby="lookTip">
+ <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+ <h1 id="lookTitle">Оформление</h1>
+ <div class="themeOptions">
+  <button data-choice="biomes" aria-pressed="false">
+   <strong>Биомы</strong><small>Новая локация каждые 10 уровней</small>
+   <span class="themePieces" aria-hidden="true"></span>
+  </button>
+  <button data-choice="pharmacy" aria-pressed="false">
+   <strong>Лунная аптека</strong><small>Одна тема для всех уровней</small>
+   <span class="themePieces" aria-hidden="true"></span>
+  </button>
+ </div>
+ <p id="lookTip">При смене темы поле и прогресс сохраняются.</p>
+</dialog>
 <dialog id="transfer" aria-labelledby="transferTitle">
  <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
  <h1 id="transferTitle">Сохранения</h1>
@@ -91,6 +139,7 @@
 <p>Каждые десять уровней открывается новая локация. Фишки меняют облик, но сохраняют свои цвета. После сотого уровня локации встречаются в новом порядке.</p>
 <p>Проведите от одной фишки к соседней или нажмите на них по очереди. Менять фишки местами можно по горизонтали и вертикали.</p>
 <div class="how"><span class="sample" id="shellSample" aria-hidden="true"></span><div><strong id="shellTask"></strong>Фишку под преградой нельзя двигать или собирать в комбинации. Соберите комбинацию сбоку, сверху или снизу от неё. Можно также попасть по преграде бонусом. Цифра 2 означает два слоя. За одно попадание снимается один слой.</div></div>
+<p>В меню «Оформление» можно выбрать биомы или одну тему для всех уровней. При смене темы у фишек сохраняются цвета и бонусы.</p>
 <div id="patterns"></div>
 <p>Нажмите на бонус дважды или поменяйте с соседом. Бонус также сработает в комбинации. При обмене радуга собирает цвет соседней фишки.</p>
 <div class="how"><span class="sample"><svg style="color:var(--gold);width:50px;height:50px"><use href="#chain"/></svg></span><div><strong>Каскад</strong>Если после падения фишек сложилась новая комбинация, это каскад. Для цели засчитывается один каскад за ход.</div></div>

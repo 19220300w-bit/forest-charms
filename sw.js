@@ -1,16 +1,16 @@
 const prefix='forest-charms-'+self.registration.scope;
-const cacheName=prefix+'v3.2.0';
+const cacheName=prefix+'v3.3.0';
 const absolute=path=>new URL(path,self.registration.scope).href;
 const core=['index.html','style.css','core.js','game.js','biomes.js','saves.js',
   'progress.js','ui.js','offline.js','previews.json'].map(absolute);
 const optional=['manifest.webmanifest','icon-192.png','icon-512.png','touch-icon.png'].map(absolute);
-const biomes=['forest','desert','ocean','ice','volcano','sakura','mushroom','cave','jungle','sky'];
+const biomes=['forest','desert','ocean','ice','volcano','sakura','mushroom','cave','jungle','sky','pharmacy'];
 const art=new Map(['shells',...biomes.flatMap(id=>[id,id+'-icons'])].map(id=>[absolute(id+'.webp'),id]));
 const known=new Set([...core,...optional,...art.keys()]);
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(cacheName);
-    // Only code and the compact atlas are required to play all ten locations.
+    // Only code and the compact atlas are required to play all locations and themes.
     await cache.addAll(core.map(url=>new Request(url,{cache:'reload'})));
     await self.skipWaiting();
   })());
@@ -20,8 +20,9 @@ self.addEventListener('activate',event=>{
     const names=await caches.keys();
     const cache=await caches.open(cacheName);
     // Artwork is unchanged since 3.1. Keep visited landscapes, even across an update.
-    if(names.includes(prefix+'v3.1.0')){
-      const old=await caches.open(prefix+'v3.1.0');
+    const earlier=['v3.2.0','v3.1.0'].map(v=>prefix+v).find(name=>names.includes(name));
+    if(earlier){
+      const old=await caches.open(earlier);
       for(const url of art.keys()){
         try{
           const image=await old.match(url);

@@ -53,6 +53,18 @@ function placeFor(level){
   return route[chapter%places.length];
 }
 
+// A fixed visual theme overrides the artwork only. The route and saved tile IDs stay intact.
+const pharmacy={
+  id:'pharmacy',title:'Лунная аптека',focus:'0%',
+  labels:['Капсула','Аптечный крест','Таблетка','Капля','Флакон','Сердце'],
+  names:['Капсулы','Кресты','Таблетки','Капли','Флаконы','Сердца'],
+  colors:['#155269','#103e55','#154c59','#072235','#a9ffed','#29cbba'],
+  shell:shell('Блистеры','Вскрыть блистеры','с блистером',null,'#ccfffa','#126778')
+};
+const themes=new Map([['biomes',placeFor],['pharmacy',()=>pharmacy]]);
+let activeTheme='biomes';
+function appearanceFor(level){return themes.get(activeTheme)(level)}
+
 const embeddedArt=/* EMBED */{};
 // A short blob URL keeps embedded HTML data out of inherited CSS values.
 const localImages=new Map();
@@ -101,7 +113,6 @@ function decorate(node,place,landscape){
 
 function atmosphere(container,place){
   container.replaceChildren();
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const random=rng(815+places.indexOf(place));
   const count=innerWidth<650?16:27;
   const particles=document.createDocumentFragment();
@@ -129,22 +140,25 @@ function prepare(place){
   });
 }
 function enterPlace(level){
-  const place=placeFor(level);
+  const place=appearanceFor(level);
   if(document.body.dataset.biome!==place.id){
     decorate(document.body,place,true);
     document.querySelector('meta[name="theme-color"]').content=place.colors[3];
     atmosphere(document.getElementById('weather'),place);
     document.getElementById('location').textContent=place.title;
+    for(const item of document.querySelectorAll('.corner use'))
+      item.setAttribute('href',place===pharmacy?'#clinicCorner':'#corner');
   }
   // One level ahead of the final puzzle, give the next landscape time to load.
   const nextLevel=level+(10-(level-1)%10);
-  if(nextLevel-level<=2)prepare(placeFor(nextLevel));
+  if(nextLevel-level<=2&&appearanceFor(nextLevel)!==place)prepare(appearanceFor(nextLevel));
   else{preload=[];preparedId=''}
   return place;
 }
 
 function revealPlace(dialog,level){
-  const place=placeFor(level+1);
+  const place=appearanceFor(level+1);
+  dialog.querySelector('.kicker').textContent=activeTheme==='biomes'?'Новая локация':'Глава '+(level/10+1);
   decorate(dialog,place,true);
   atmosphere(dialog.querySelector('.motes'),place);
   dialog.querySelector('h1').textContent=place.title;

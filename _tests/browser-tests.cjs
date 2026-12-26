@@ -28,13 +28,18 @@ const host=http.createServer((req,res)=>{
     Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
     Object.defineProperty(window,'innerHeight',{value:894,configurable:true});
   });
+  await p.emulateMedia({reducedMotion:'reduce'});
   await p.goto(base);
   await p.waitForFunction('window.navigator.serviceWorker.controller && typeof progress!=="undefined"');
   await run('progress.queue');
   await run("state=start(22,[],rng(531));init()");
   await p.addStyleTag({content:':root{--top:62px;--bottom:34px}'});
   await p.waitForFunction("caches.match('./ocean.webp').then(Boolean)");
-  await p.waitForTimeout(350);
+  await p.waitForLoadState('networkidle');
+  await run(`(async()=>{
+    const img=new Image();img.src='./ocean.webp';await img.decode();
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  })()`);
   const view=await run(`({
     screen:screen.height, app:getComputedStyle(document.documentElement).getPropertyValue('--app-height'),
     height:document.body.scrollHeight,buttons:$('mix').getBoundingClientRect().bottom,
@@ -71,6 +76,64 @@ const host=http.createServer((req,res)=>{
   })()`);
   assert.deepEqual(stable,[]);
   console.log('Two cells updated during a swap, colours, powers and obstacles valid after drop');
+  const switchTo=async id=>{
+    await p.click('#toggleMenu');await p.click('#themeMenu');
+    assert.equal(await p.locator('.themePieces .piece').count(),12);
+    await p.click('[data-choice="'+id+'"]');
+    await p.waitForSelector('#appearance',{state:'hidden'});
+  };
+  const current=()=>run('JSON.stringify([state,localStorage.getItem(key),localStorage.getItem(key+".previous")])');
+  const original=await current();
+  await switchTo('pharmacy');
+  assert.equal(await current(),original);
+  assert(await run(`place===pharmacy&&$('location').textContent===place.title&&
+    $('board').querySelectorAll('.blister').length===state.b.filter(t=>t.h).length&&
+    $('shellSample').querySelector('.blister')!==null&&getComputedStyle(document.querySelector('.pulseLine')).display==='block'`));
+  await p.waitForFunction("Promise.all(['pharmacy.webp','pharmacy-icons.webp'].map(f=>caches.match('./'+f))).then(images=>images.every(Boolean))");
+  await p.reload();
+  assert.equal(await current(),original);
+  assert(await run("activeTheme==='pharmacy'&&place===pharmacy"));
+  await p.click('#toggleMenu');await p.click('#saves');
+  assert(await run("$('currentCard').dataset.biome==='pharmacy'"));
+  await p.click('#transfer .close');
+  const motion=[];
+  for(const mode of ['reduce','no-preference']){
+    await p.emulateMedia({reducedMotion:mode});
+    await p.reload();
+    const result=await run(`(async()=>{
+      state=start(22,[],rng(531));await init();
+      const savedRandom=Math.random,original=Element.prototype.animate;
+      const calls=[];
+      try{
+        Math.random=rng(543);
+        Element.prototype.animate=function(frames,options){
+          if(board.contains(this)||$('fx').contains(this))calls.push([options.duration,frames[0].translate||frames[0].transform||'']);
+          return original.call(this,frames,options);
+        };
+        await play(...moves(state.b)[0]);
+        return {
+          calls,weather:$('weather').getAnimations({subtree:true}).length,
+          reduce:matchMedia('(prefers-reduced-motion: reduce)').matches
+        }
+      }finally{Element.prototype.animate=original;Math.random=savedRandom}
+    })()`);
+    assert.equal(result.reduce,mode==='reduce');
+    assert(result.weather>0&&result.calls.some(([n])=>n===145)&&result.calls.some(([n])=>n===200)&&
+      result.calls.some(([n])=>n===380)&&result.calls.some(([,t])=>t.startsWith('0 -')));
+    motion.push(result.calls);
+  }
+  assert.deepEqual(motion[0],motion[1]);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await run("state=start(30,[],rng(77));state.b=fresh({},6,rng(1));state.goals.forEach(g=>g.n=g.max);init()");
+  assert(await run("arrival.open&&arrival.dataset.biome==='pharmacy'&&arrival.getAnimations({subtree:true}).length>0"));
+  await p.click('#arrival .primary');await run('progress.queue');
+  assert(await run("state.level===31&&place===pharmacy"));
+  const after=await current();
+  await switchTo('biomes');
+  assert.equal(await current(),after);
+  assert(await run("place.id==='ice'&&board.querySelectorAll('.ice').length>0"));
+  await p.reload();assert(await run("activeTheme==='biomes'&&place.id==='ice'"));
+  console.log('Pharmacy, reload, chapter 31, return to ice and identical animation timings in both OS modes',motion[0].length);
   const other=await ctx.newPage();
   await other.goto(base);
   await run("state=start(47,[],rng(633));state.goals[0].n=7;init()");
