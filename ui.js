@@ -25,6 +25,7 @@ document.onfullscreenchange=()=>{const a=$('fullscreen');a.innerHTML=icon(docume
 const powerLabel={row:'Ветер',boom:'Вспышка',rain:'Радуга',fly:'Светлячок'};
 function gem(type){return '<span aria-hidden="true" class="gem '+type+'">'+marks[type]+'</span>'}
 function shellArt(location,layers=1){
+  if(location===cats)return icon(layers===2?'doubleYarn':'singleYarn','shell yarn');
   if(location===holiday)return icon(layers===2?'twoRibbons':'oneRibbon','shell ribbon');
   if(location===pharmacy)return icon('blister','shell blister');
   return location.id==='ice'?icon('ice','shell ice'):'<i class="shell material" aria-hidden="true"></i>';
@@ -294,6 +295,32 @@ function clearChoice(){
  selected=-1;board.querySelectorAll('.chosen,.hinted,.partner').forEach(el=>el.classList.remove('chosen','hinted','partner'));toast('')
 }
 const arrival=$('arrival');
+function celebrateCats(dialog){
+ const layer=document.createElement('div');
+ layer.className='pawBurst';
+ layer.setAttribute('aria-hidden','true');
+ const bounds=board.getBoundingClientRect();
+ const x=dialog===arrival?innerWidth/2:bounds.left+bounds.width/2;
+ const y=dialog===arrival?innerHeight/2:bounds.top+bounds.height/2;
+ dialog.append(layer);
+ for(let i=0;i<18;i++){
+   const angle=i*Math.PI/9, dx=Math.cos(angle), dy=Math.sin(angle);
+   const distance=Math.min(innerWidth,innerHeight)*(.43+(i%4)*.04);
+   const paw=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   paw.innerHTML='<use href="#paw"/>';
+   paw.style.left=x+'px';
+   paw.style.top=y+'px';
+   layer.append(paw);
+   const step=(radius,fall,zoom,opacity)=>({
+     opacity,transform:'translate('+dx*radius+'px,'+(dy*radius+fall)+'px) rotate('+(angle+1.57)+'rad) scale('+zoom+')'
+   });
+   paw.animate([step(0,0,.2,0),step(distance*.6,0,1,1),step(distance,20,.91,.87),step(distance*1.12,92,.62,0)],
+     {duration:1450,delay:(i%3)*120,easing:'ease-out',fill:'both'});
+ }
+ const clear=()=>layer.remove();
+ dialog.addEventListener('close',clear,{once:true});
+ Promise.allSettled(layer.getAnimations({subtree:true}).map(a=>a.finished)).then(clear);
+}
 function showDialog(victory){
  const reveal=victory&&state.level%10===0;
  const dialog=reveal?arrival:end;
@@ -313,7 +340,8 @@ function showDialog(victory){
    if(typeof state.goals[1].id==='string')$('goals').children[1].click()
  };
  setMenu(false);
- dialog.showModal()
+ dialog.showModal();
+ if(victory&&place===cats)celebrateCats(dialog);
 }
 const warning=$('saveWarning'),storageHelp=$('storageHelp');
 let saveProblem='';

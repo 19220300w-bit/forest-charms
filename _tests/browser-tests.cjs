@@ -78,13 +78,30 @@ const host=http.createServer((req,res)=>{
   console.log('Two cells updated during a swap, colours, powers and obstacles valid after drop');
   const switchTo=async id=>{
     await p.click('#toggleMenu');await p.click('#themeMenu');
-    assert.equal(await p.locator('.themePieces .piece').count(),18);
+    assert.equal(await p.locator('.themePieces .piece').count(),24);
     await p.click('[data-choice="'+id+'"]');
     await p.waitForSelector('#appearance',{state:'hidden'});
   };
   const current=()=>run('JSON.stringify([state,localStorage.getItem(key),localStorage.getItem(key+".previous")])');
   const original=await current();
+  await switchTo('cats');
+  assert.equal(await current(),original);
+  await p.waitForFunction("document.querySelector('#kitties').width>300");
+  assert(await run(`place===cats && activeTheme==='cats' &&
+    board.querySelectorAll('.yarn').length===state.b.filter(t=>t.h).length &&
+    board.querySelectorAll('.yarn use[href="#doubleYarn"]').length===state.b.filter(t=>t.h===2).length &&
+    $('kitties').getBoundingClientRect().top>=$('mix').getBoundingClientRect().bottom &&
+    getComputedStyle($('kitties')).pointerEvents==='none'`));
+  await p.waitForFunction("Promise.all(['cats.webp','cats-icons.webp'].map(f=>caches.match('./'+f))).then(images=>images.every(Boolean))");
+  await p.reload();
+  assert.equal(await current(),original);
+  assert(await run("place===cats && activeTheme==='cats'"));
+  await p.waitForFunction("$('kitties').width>300");
+  const still=await run("$('kitties').toDataURL()");
+  await p.waitForTimeout(180);
+  assert(await p.evaluate(frame=>document.getElementById('kitties').toDataURL()!==frame,still));
   await switchTo('holiday');
+  await p.waitForSelector('#kitties',{state:'hidden'});
   assert.equal(await current(),original);
   assert(await run("place===holiday&&board.querySelectorAll('.ribbon').length===state.b.filter(t=>t.h).length"));
   await p.waitForFunction("Promise.all(['holiday.webp','holiday-icons.webp'].map(f=>caches.match('./'+f))).then(images=>images.every(Boolean))");
@@ -141,6 +158,19 @@ const host=http.createServer((req,res)=>{
   assert(await run("place.id==='ice'&&board.querySelectorAll('.ice').length>0"));
   await p.reload();assert(await run("activeTheme==='biomes'&&place.id==='ice'"));
   console.log('Pharmacy, reload, chapter 31, return to ice and identical animation timings in both OS modes',motion[0].length);
+  await switchTo('cats');
+  for(const level of [19,20]){
+    await p.evaluate(n=>{
+      state=start(n,[],rng(111));state.goals.forEach(g=>g.n=g.max);init(false);
+    },level);
+    const id=level===20?'#arrival':'#end';
+    assert.equal(await p.locator(id+' .pawBurst svg').count(),18);
+    await p.click(id+' .primary');await run('progress.queue');
+    assert.equal(await run('state.level'),level+1);
+    await p.waitForSelector('.pawBurst',{state:'detached'});
+  }
+  await switchTo('biomes');
+  console.log('Cats, thread layers, persistent appearance, motion, victory and chapter paws OK');
   const other=await ctx.newPage();
   await other.goto(base);
   await run("state=start(47,[],rng(633));state.goals[0].n=7;init()");

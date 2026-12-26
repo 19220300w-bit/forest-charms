@@ -95,7 +95,37 @@
 <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6H5Q8 6 11 11L14 16Q16 18 18 18H21M3 18H5Q8 18 9 15M14 8Q16 6 18 6H21M18 3L21 6 18 9M18 15L21 18 18 21"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></symbol>
 <g id="sprout"><g fill="url(#gold)"><path d="M31 58Q6 54 4 25Q28 30 31 58M34 58Q37 30 61 25Q59 54 34 58M32 44Q13 25 32 5Q51 25 32 44"/><path d="M9 4Q10 14 19 15Q10 16 9 26Q8 16 0 15Q8 14 9 4M52 2Q53 11 60 12Q53 13 52 22Q51 13 44 12Q51 11 52 2"/></g><path d="M32 48V17M31 58L13 35M34 58L52 35" fill="none" stroke="#755333" stroke-width="2"/></g>
+<linearGradient id="pawMetal" x2=".3" y2="1"><stop stop-color="#fff3c2"/><stop offset=".52" stop-color="#ffd77e"/><stop offset="1" stop-color="#b96c2f"/></linearGradient>
+<symbol id="paw" viewBox="0 0 24 24">
+ <g fill="url(#pawMetal)" stroke="#492f1f" stroke-width="1.2">
+  <path d="M8 13Q12 7 16 13C24 19 19 23 14 21Q12 20 10 21C5 23 0 19 8 13Z"/>
+  <ellipse cx="9" cy="6" rx="2.55" ry="3.8"/><ellipse cx="15" cy="6" rx="2.55" ry="3.8"/>
+  <ellipse cx="3.5" cy="10" rx="2.35" ry="3.25" transform="rotate(-23 3.5 10)"/><ellipse cx="20.5" cy="10" rx="2.35" ry="3.25" transform="rotate(23 20.5 10)"/>
+ </g>
+</symbol>
+<symbol id="pawCorner" viewBox="0 0 60 60">
+ <path d="M1 50Q0 14 4 6Q8 0 50 1Q42 4 22 7Q11 11 7 21Q5 38 1 50" fill="url(#pawMetal)" stroke="#60341d" stroke-width="1.4"/>
+ <use href="#paw" width="24" height="24" transform="rotate(-45 12 12)"/>
+</symbol>
+<path id="yarnLoop" d="M17 8 C41 3 55 13 78 8 C98 4 95 21 92 37 Q89 58 93 76 C96 98 79 91 64 91 Q42 88 20 93 C3 96 5 83 8 60 Q11 44 7 26 Q3 7 17 8Z M8 73Q20 86 34 90 M63 9Q82 17 92 33 M6 34L35 7 M93 64L65 91"/>
+<path id="yarnKnot" d="M28 16C11 -8 1 15 28 16C48 -6 55 18 28 16Q29 24 16 32M28 16Q34 23 39 22"/>
+<path id="yarnExtra" d="M5 57Q15 36 52 7 M45 94Q72 81 95 46"/>
+<g id="wool" stroke-linecap="round" stroke-linejoin="round" fill="none">
+ <use href="#yarnLoop" stroke="#072e39" stroke-width="11"/>
+ <use href="#yarnLoop" stroke="#209791" stroke-width="8"/>
+ <use href="#yarnLoop" stroke="#72eccd" stroke-width="5"/>
+ <use href="#yarnLoop" stroke="#e3fff0" stroke-width="3.5" stroke-dasharray="2 5"/>
+ <use href="#yarnKnot" stroke="#114c56" stroke-width="9"/>
+ <use href="#yarnKnot" stroke="#7af0d4" stroke-width="5"/>
+ <use href="#yarnKnot" stroke="#e8fff7" stroke-width="2" transform="translate(0 -1)"/>
+ <circle cx="28" cy="15" r="5" fill="#ffe399" stroke="#664026" stroke-width="2"/>
+</g>
+<symbol id="singleYarn" viewBox="0 0 100 100"><use href="#wool"/></symbol>
+<symbol id="doubleYarn" viewBox="0 0 100 100">
+ <g fill="none"><use href="#yarnExtra" stroke="#072e39" stroke-width="10"/><use href="#yarnExtra" stroke="#34c4aa" stroke-width="7"/><use href="#yarnExtra" stroke="#bcffef" stroke-width="3.5" stroke-dasharray="2 4"/></g><use href="#wool"/>
+</symbol>
 </defs></svg>
+<canvas id="kitties" aria-hidden="true"></canvas>
 <div id="weather" class="motes" aria-hidden="true"></div>
 <header><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#sprout"/></svg>Природные чары</div>
 <nav aria-label="Управление игрой">
@@ -135,6 +165,10 @@
   </button>
   <button data-choice="holiday" aria-pressed="false">
    <strong>Канун чуда</strong><small>Праздничная зима круглый год</small>
+   <span class="themePieces" aria-hidden="true"></span>
+  </button>
+  <button data-choice="cats" aria-pressed="false">
+   <strong>Тихий тыгыдык</strong><small>Две кошки и один клубок</small>
    <span class="themePieces" aria-hidden="true"></span>
   </button>
  </div>
@@ -207,4 +241,5 @@
 <script src="./saves.js"></script>
 <script src="./progress.js"></script>
 <script src="./ui.js"></script>
+<script src="./runners.js"></script>
 <script src="./offline.js"></script></body></html>

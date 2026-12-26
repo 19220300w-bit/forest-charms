@@ -68,7 +68,14 @@ const holiday={
   colors:['#334e7b','#253965','#263766','#111b41','#ffe6a0','#ec655f'],
   shell:shell('Ленты','Развязать ленты','с лентой',null,'#ffda8c','#a21939')
 };
-const themes=new Map([['biomes',placeFor],['pharmacy',()=>pharmacy],['holiday',()=>holiday]]);
+const cats={
+  id:'cats',title:'Тихий тыгыдык',focus:'48%',
+  labels:['Красный клубок','Салатовая коробка','Чёрная кошка','Чёрно-белая кошка','Щётка','Рыбка'],
+  names:['Клубки','Коробки','Угольки','Белолапки','Щётки','Рыбки'],
+  colors:['#427171','#345b60','#294f50','#142e39','#ffe097','#e68c58'],
+  shell:shell('Нитки','Распутать нитки','с нитками',null,'#b7fff4','#11685f')
+};
+const themes=new Map([['biomes',placeFor],['pharmacy',()=>pharmacy],['holiday',()=>holiday],['cats',()=>cats]]);
 let activeTheme='biomes';
 function appearanceFor(level){return themes.get(activeTheme)(level)}
 
@@ -121,7 +128,7 @@ function decorate(node,place,landscape){
 function atmosphere(container,place){
   container.replaceChildren();
   const random=rng(815+places.indexOf(place));
-  const count=place===holiday?(innerWidth<650?34:64):(innerWidth<650?16:27);
+  const count=place===cats?9:place===holiday?(innerWidth<650?34:64):(innerWidth<650?16:27);
   const particles=document.createDocumentFragment();
   for(let i=0;i<count;i++){
     const item=document.createElement('i');
@@ -154,7 +161,7 @@ function enterPlace(level){
     atmosphere(document.getElementById('weather'),place);
     document.getElementById('location').textContent=place.title;
     for(const item of document.querySelectorAll('.corner use'))
-      item.setAttribute('href',place===holiday?'#holidayCorner':place===pharmacy?'#clinicCorner':'#corner');
+      item.setAttribute('href',place===cats?'#pawCorner':place===holiday?'#holidayCorner':place===pharmacy?'#clinicCorner':'#corner');
   }
   // One level ahead of the final puzzle, give the next landscape time to load.
   const nextLevel=level+(10-(level-1)%10);
@@ -167,7 +174,7 @@ function revealPlace(dialog,level){
   const place=appearanceFor(level+1);
   dialog.querySelector('.kicker').textContent=activeTheme==='biomes'?'Новая локация':'Глава '+(level/10+1);
   decorate(dialog,place,true);
-  atmosphere(dialog.querySelector('.motes'),place);
+  if(place!==cats)atmosphere(dialog.querySelector('.motes'),place);
   dialog.querySelector('h1').textContent=place.title;
   dialog.querySelector('.completed').textContent='Уровень '+level+' пройден';
   dialog.querySelector('button').textContent='Играть · Уровень '+(level+1);

@@ -472,12 +472,23 @@ body[data-biome=holiday] .fairyLights.bottom{top:auto;bottom:.1%}
 }
 @media(orientation:landscape) and (max-height:560px){
  #appearance{width:min(910px,calc(var(--W) - 12px));padding-inline:11px}
- .themeOptions{grid-template-columns:repeat(3,1fr);gap:7px}
+ .themeOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .themeOptions button{padding:10px 7px}
  .themeOptions strong{font-size:clamp(14px,2.4vw,19px);padding-right:19px}
  .themeOptions small{font-size:12px}
  .themeOptions button:after{right:6px;top:6px;width:16px;height:16px}
- .themePieces{margin-top:auto}
+ .themePieces{margin-top:0;max-width:218px;align-self:center;padding-top:2px}
+}
+@media(orientation:portrait) and (max-height:640px){
+ .themeOptions{gap:7px}
+ .themeOptions button{padding:7px 11px}
+ .themePieces{max-width:218px}
+ #lookTip{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:375px){
+ .themeOptions small{display:none}
+ .themeOptions button{padding-block:6px}
+ .themePieces{max-width:176px}
 }
 /* Leave room for the star below the title on tall, edge-to-edge screens. */
 @media(orientation:portrait){
@@ -489,4 +500,43 @@ body[data-biome=holiday] .fairyLights.bottom{top:auto;bottom:.1%}
 body[data-biome=holiday] .goal:has(.gicon .p2) .desc span:first-child{font-size:.8em}
 @media(orientation:portrait) and (min-height:755px) and (min-width:355px){
  body[data-biome=holiday] .goal:has(.gicon .p2) .desc span:first-child{font-size:clamp(11px,2.87vw,16px)}
+}
+/* The canvas stays clear of both the controls and the home indicator. */
+#end:has(.pawBurst)>:not(.pawBurst),#arrival:has(.pawBurst) .announcement{position:relative;z-index:1}
+.pawBurst{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.pawBurst svg{position:absolute;width:clamp(22px,5vmin,44px);aspect-ratio:1;translate:-50% -50%;filter:drop-shadow(0 0 5px #ffc952aa)}
+body[data-biome=cats] dialog:not(#arrival){max-height:calc(var(--H) + var(--lane) - 22px)}
+body[data-biome=cats] #fx i.fragment{background:linear-gradient(135deg,#caffee,#25c39a);border-radius:50%;height:2px}
+#kitties {display:none;pointer-events:none;position:fixed;left:0;bottom:var(--bottom);width:100%;height:var(--lane);z-index:0}
+body[data-biome=cats] #kitties{display:block}
+body[data-biome=cats] .motes i{opacity:.6;width:2px;height:2px}
+body[data-biome=cats] .shell.yarn{filter:drop-shadow(0 1px 2px #06182e9e)}
+body[data-biome=cats] .corner{width:11.7%;height:11.7%}
+body[data-biome=cats] .cell .p2,body[data-biome=cats] .cell .p3{inset:5%}
+body[data-biome=cats] .cell .p2{filter:drop-shadow(0 0 1px #ffd694) drop-shadow(0 3px 2px #10163080)}
+body[data-biome=cats] .cell .p4,body[data-biome=cats] .cell .p5{inset:7%}
+body[data-biome=cats] .cell .p1{inset:8%}
+:root:has(body[data-biome=cats]){
+ --lane:clamp(44px,min(12svh,9vw),119px);
+ --H:calc(var(--viewport) - var(--top) - var(--bottom) - var(--lane));
+ background-position:center, var(--focus) 100%,center;
+}
+@media(orientation:portrait),(aspect-ratio:1/1){
+ :root:has(body[data-biome=cats]){--lane:clamp(41px,min(17vw,8.25svh),115px);
+  background-position:center,min(0px,calc(72vw - var(--viewport)*.437)) bottom,center}
+ body[data-biome=cats] .logo{text-shadow:0 2px 3px #3c1f1f,0 0 8px #261827,0 0 14px #361f25}
+}
+@media(orientation:landscape) and (max-height:675px){
+ :root:has(body[data-biome=cats]){--lane:clamp(32px,12.4svh,82px)}
+ body[data-biome=cats]{min-height:var(--viewport);padding-bottom:calc(var(--bottom) + var(--lane))}
+}
+@media(orientation:landscape) and (max-height:400px){
+ body[data-biome=cats] .panel{padding:5px 5%}
+ body[data-biome=cats] #goals{margin-top:5px;gap:.34em}
+ body[data-biome=cats] aside{font-size:clamp(10px,3.46svh,13px)}
+ body[data-biome=cats] .actions button{height:clamp(28px,8.5svh,34px)}
+}
+@media(orientation:landscape) and (min-height:676px){
+ :root:has(body[data-biome=cats]){--sz:min(71svh,54vw,688px)}
+ body[data-biome=cats] main{min-height:calc(var(--H) - clamp(72px,12svh,115px));padding:6px 0 12px}
 }
