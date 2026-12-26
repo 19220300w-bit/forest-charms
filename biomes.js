@@ -61,7 +61,14 @@ const pharmacy={
   colors:['#155269','#103e55','#154c59','#072235','#a9ffed','#29cbba'],
   shell:shell('Блистеры','Вскрыть блистеры','с блистером',null,'#ccfffa','#126778')
 };
-const themes=new Map([['biomes',placeFor],['pharmacy',()=>pharmacy]]);
+const holiday={
+  id:'holiday',title:'Канун чуда',focus:'3%',
+  labels:['Шапка Санты','Ёлка','Колокольчик','Ёлочный шар','Подарок','Пряник'],
+  names:['Шапки','Ёлки','Колокольчики','Шары','Подарки','Пряники'],
+  colors:['#334e7b','#253965','#263766','#111b41','#ffe6a0','#ec655f'],
+  shell:shell('Ленты','Развязать ленты','с лентой',null,'#ffda8c','#a21939')
+};
+const themes=new Map([['biomes',placeFor],['pharmacy',()=>pharmacy],['holiday',()=>holiday]]);
 let activeTheme='biomes';
 function appearanceFor(level){return themes.get(activeTheme)(level)}
 
@@ -114,7 +121,7 @@ function decorate(node,place,landscape){
 function atmosphere(container,place){
   container.replaceChildren();
   const random=rng(815+places.indexOf(place));
-  const count=innerWidth<650?16:27;
+  const count=place===holiday?(innerWidth<650?34:64):(innerWidth<650?16:27);
   const particles=document.createDocumentFragment();
   for(let i=0;i<count;i++){
     const item=document.createElement('i');
@@ -147,7 +154,7 @@ function enterPlace(level){
     atmosphere(document.getElementById('weather'),place);
     document.getElementById('location').textContent=place.title;
     for(const item of document.querySelectorAll('.corner use'))
-      item.setAttribute('href',place===pharmacy?'#clinicCorner':'#corner');
+      item.setAttribute('href',place===holiday?'#holidayCorner':place===pharmacy?'#clinicCorner':'#corner');
   }
   // One level ahead of the final puzzle, give the next landscape time to load.
   const nextLevel=level+(10-(level-1)%10);

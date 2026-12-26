@@ -24,7 +24,8 @@ $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await docume
 document.onfullscreenchange=()=>{const a=$('fullscreen');a.innerHTML=icon(document.fullscreenElement?'exit':'full');a.title=document.fullscreenElement?'Выйти из полноэкранного режима':'На весь экран';a.setAttribute('aria-label',a.title)};
 const powerLabel={row:'Ветер',boom:'Вспышка',rain:'Радуга',fly:'Светлячок'};
 function gem(type){return '<span aria-hidden="true" class="gem '+type+'">'+marks[type]+'</span>'}
-function shellArt(location){
+function shellArt(location,layers=1){
+  if(location===holiday)return icon(layers===2?'twoRibbons':'oneRibbon','shell ribbon');
   if(location===pharmacy)return icon('blister','shell blister');
   return location.id==='ice'?icon('ice','shell ice'):'<i class="shell material" aria-hidden="true"></i>';
 }
@@ -260,7 +261,7 @@ function draw(indices=ids){
  const piece='<i class="piece p'+t.c+'"></i>';
  // The first child moves as one unit, including the bonus border and badge.
  const token=t.s?'<span class="bonus-token">'+piece+gem(t.s)+'</span>':piece;
- a.innerHTML=token+(t.h?shellArt(place)+(t.h>1?'<span class="depth">2</span>':''):'')
+ a.innerHTML=token+(t.h?shellArt(place,t.h)+(t.h>1?'<span class="depth">2</span>':''):'')
  }
 }
 function goals(init=false){
@@ -451,7 +452,9 @@ async function play(i,j){
  }
  for(const k of damage){
    burst(k,true);
-   const hit=b[k].h
+   const hit=place===holiday&&!b[k].h
+     ? [{transform:'scale(1)'},{transform:'scale(1.08) rotate(-6deg)',offset:.32},{transform:'translateY(-26%) scale(1.2) rotate(13deg)',opacity:0}]
+     : b[k].h
      ? [{transform:'scale(1)'},{transform:'scale(.85) rotate(-6deg)',offset:.45},{transform:'scale(1)'}]
      : [{transform:'scale(1)'},{transform:'scale(1.14)',offset:.3},{opacity:0,transform:'scale(.75) rotate(9deg)'}];
    animate(cells[k].querySelector('.shell'),hit,200)

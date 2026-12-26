@@ -32,6 +32,43 @@
  <stop stop-color="#edffff" stop-opacity=".06"/><stop offset=".76" stop-color="#2f98ba" stop-opacity=".1"/>
  <stop offset=".92" stop-color="#82ecff" stop-opacity=".35"/><stop offset="1" stop-color="#092f4c" stop-opacity=".68"/>
 </radialGradient>
+<!-- The satin knot sits off-centre, leaving the colour and shape visible. -->
+<linearGradient id="satin" x2=".2" y2="1">
+ <stop stop-color="#ffae94"/><stop offset=".2" stop-color="#ff4854"/><stop offset=".6" stop-color="#c20b31"/><stop offset="1" stop-color="#670b2d"/>
+</linearGradient>
+<radialGradient id="berry" cx=".33" cy=".28" r=".7">
+ <stop stop-color="#ffeded"/><stop offset=".19" stop-color="#ff7369"/><stop offset=".55" stop-color="#fc1740"/><stop offset="1" stop-color="#86082e"/>
+</radialGradient>
+<linearGradient id="holly" x1=".1" y1=".2" x2=".7" y2="1">
+ <stop stop-color="#97f5b0"/><stop offset=".42" stop-color="#21a86c"/><stop offset="1" stop-color="#064735"/>
+</linearGradient>
+<g id="tie" stroke-linejoin="round">
+ <rect x="8" y="9" width="64" height="63" rx="11" stroke="#6f0b21" stroke-width="10" fill="#06112a" fill-opacity=".12"/>
+ <rect x="8" y="9" width="64" height="63" rx="11" stroke="url(#gold)" stroke-width="8" fill="none"/>
+ <rect x="8" y="9" width="64" height="63" rx="11" stroke="url(#satin)" stroke-width="5.2" fill="none"/>
+ <path fill="url(#satin)" stroke="#ffcf79" stroke-width="1.1" d="M16 11Q48 2 57 15L49 16 50 22Q36 13 16 17M14 10Q18 26 19 39L13 34 7 39Q13 29 8 14Z"/>
+ <g transform="rotate(-24 20 15)" stroke-linejoin="round">
+  <path d="M21 14Q8 -5 5 6Q-1 24 20 17Q34 30 38 11Q40 -3 21 14Z" fill="url(#satin)" stroke="#ffd884" stroke-width="2"/>
+  <path d="M18 16Q6 8 6 15Q7 20 18 16M24 16Q37 9 35 16Q33 21 24 16" fill="#800e21" stroke="#ff765e" stroke-width="1.1"/>
+  <rect x="16" y="10" width="9" height="11" rx="4" fill="url(#gold)" stroke="#9c431c" stroke-width="1.2"/>
+ </g>
+</g>
+<symbol id="oneRibbon" viewBox="0 0 80 80"><use href="#tie"/></symbol>
+<symbol id="twoRibbons" viewBox="0 0 80 80"><use href="#tie"/>
+ <path d="M33 73L73 33 73 48 48 73Z" fill="url(#satin)" stroke="#ffdd85" stroke-width="2"/>
+</symbol>
+<g id="hollyLeaf">
+ <path d="M9 12Q15 1 25 5Q30 8 34 2Q39 8 50 4Q46 10 53 12Q41 11 39 17Q34 11 26 16Q22 10 9 12" fill="url(#holly)" stroke="#042f36" stroke-width="1.4"/>
+ <path d="M11 12Q26 8 48 8" fill="none" stroke="#c6ffd4" stroke-width="1.25"/>
+ <path d="M17 6Q21 1 29 5L34 2 40 5 32 6 25 6Z" fill="#e1faff"/>
+</g>
+<symbol id="holidayCorner" viewBox="0 0 60 60">
+ <use href="#hollyLeaf"/><use href="#hollyLeaf" transform="matrix(0 1 1 0 0 0)"/>
+ <path fill="url(#gold)" stroke="#803d19" stroke-width=".6" d="M12 11L25 15 20 20 14 27Z"/>
+ <g fill="url(#berry)" stroke="#741630" stroke-width="1">
+  <circle cx="9" cy="9" r="6"/><circle cx="19" cy="10" r="5.5"/><circle cx="11" cy="19" r="5.5"/>
+ </g>
+</symbol>
 <symbol id="blister" viewBox="0 0 80 80">
  <rect x="3" y="3" width="74" height="74" rx="13" fill="url(#silver)" fill-opacity=".16" stroke="#062e45" stroke-width="3"/>
  <path fill="url(#silver)" fill-rule="evenodd" d="M16 3H64Q77 3 77 16V64Q77 77 64 77H16Q3 77 3 64V16Q3 3 16 3ZM40 9a31 31 0 1 0 .01 0Z"/>
@@ -82,6 +119,7 @@
 <svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg>
 <svg class="pulseLine" aria-hidden="true"><use href="#cardiogram"/></svg>
 <svg class="pulseLine lower" aria-hidden="true"><use href="#cardiogram"/></svg>
+<div class="fairyLights" aria-hidden="true"></div><div class="fairyLights bottom" aria-hidden="true"></div>
 <div id="fx"></div><div id="toast" role="status"></div></div></main>
 <dialog id="appearance" aria-labelledby="lookTitle" aria-describedby="lookTip">
  <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
@@ -93,6 +131,10 @@
   </button>
   <button data-choice="pharmacy" aria-pressed="false">
    <strong>Лунная аптека</strong><small>Одна тема для всех уровней</small>
+   <span class="themePieces" aria-hidden="true"></span>
+  </button>
+  <button data-choice="holiday" aria-pressed="false">
+   <strong>Канун чуда</strong><small>Праздничная зима круглый год</small>
    <span class="themePieces" aria-hidden="true"></span>
   </button>
  </div>

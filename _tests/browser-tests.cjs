@@ -78,12 +78,19 @@ const host=http.createServer((req,res)=>{
   console.log('Two cells updated during a swap, colours, powers and obstacles valid after drop');
   const switchTo=async id=>{
     await p.click('#toggleMenu');await p.click('#themeMenu');
-    assert.equal(await p.locator('.themePieces .piece').count(),12);
+    assert.equal(await p.locator('.themePieces .piece').count(),18);
     await p.click('[data-choice="'+id+'"]');
     await p.waitForSelector('#appearance',{state:'hidden'});
   };
   const current=()=>run('JSON.stringify([state,localStorage.getItem(key),localStorage.getItem(key+".previous")])');
   const original=await current();
+  await switchTo('holiday');
+  assert.equal(await current(),original);
+  assert(await run("place===holiday&&board.querySelectorAll('.ribbon').length===state.b.filter(t=>t.h).length"));
+  await p.waitForFunction("Promise.all(['holiday.webp','holiday-icons.webp'].map(f=>caches.match('./'+f))).then(images=>images.every(Boolean))");
+  await p.reload();
+  assert(await run("place===holiday&&activeTheme==='holiday'"));
+  assert.equal(await current(),original);
   await switchTo('pharmacy');
   assert.equal(await current(),original);
   assert(await run(`place===pharmacy&&$('location').textContent===place.title&&

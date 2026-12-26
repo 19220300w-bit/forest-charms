@@ -1,10 +1,10 @@
 const prefix='forest-charms-'+self.registration.scope;
-const cacheName=prefix+'v3.3.0';
+const cacheName=prefix+'v3.4.0';
 const absolute=path=>new URL(path,self.registration.scope).href;
 const core=['index.html','style.css','core.js','game.js','biomes.js','saves.js',
   'progress.js','ui.js','offline.js','previews.json'].map(absolute);
 const optional=['manifest.webmanifest','icon-192.png','icon-512.png','touch-icon.png'].map(absolute);
-const biomes=['forest','desert','ocean','ice','volcano','sakura','mushroom','cave','jungle','sky','pharmacy'];
+const biomes=['forest','desert','ocean','ice','volcano','sakura','mushroom','cave','jungle','sky','pharmacy','holiday'];
 const art=new Map(['shells',...biomes.flatMap(id=>[id,id+'-icons'])].map(id=>[absolute(id+'.webp'),id]));
 const known=new Set([...core,...optional,...art.keys()]);
 self.addEventListener('install',event=>{
@@ -20,7 +20,7 @@ self.addEventListener('activate',event=>{
     const names=await caches.keys();
     const cache=await caches.open(cacheName);
     // Artwork is unchanged since 3.1. Keep visited landscapes, even across an update.
-    const earlier=['v3.2.0','v3.1.0'].map(v=>prefix+v).find(name=>names.includes(name));
+    const earlier=['v3.3.0','v3.2.0','v3.1.0'].map(v=>prefix+v).find(name=>names.includes(name));
     if(earlier){
       const old=await caches.open(earlier);
       for(const url of art.keys()){
