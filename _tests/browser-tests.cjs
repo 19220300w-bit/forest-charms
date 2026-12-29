@@ -260,6 +260,31 @@ const host=http.createServer((req,res)=>{
   assert.deepEqual(await run('state'),latest);
   assert(await run('state.run.used===3 && state.book.duet===1 && !saveProblem'));
   console.log('Fusion, album, equipped medal, trial rules, both helpers and reload OK');
+  // Keep the actual hit area, both clipping layers and the visible rim in sync.
+  const contours=await p.evaluate(()=>{
+    const seen=[],issues=[],frame=document.querySelector('.frame');
+    const oldSize=board.getBoundingClientRect().width;
+    for(let level=1;level<=6;level++){
+      state=start(level,[],rng(410));
+      state.book.fusion=1;state.book.equipped=level%2?'':'fusion';init(false);
+      const shape=state.shape,box=board.getBoundingClientRect();
+      seen.push(shape);
+      if(box.width!==oldSize||box.height!==box.width||frame.dataset.shape!==shape||
+        frame.classList.contains('decorated')!==!!state.book.equipped)issues.push([shape,'layout']);
+      const path=$('rimGuide').getAttribute('d');
+      if(!path||path!==document.querySelector('#playable path').getAttribute('d')||
+        getComputedStyle(board).clipPath==='none'||getComputedStyle(board).clipPath!==getComputedStyle($('fx')).clipPath)
+        issues.push([shape,'clip']);
+      for(const i of ids){
+        const x=box.x+box.width*(col(i)+.5)/8,y=box.y+box.height*(row(i)+.5)/8;
+        const target=document.elementFromPoint(x,y);
+        if(hole(state.b[i])?target?.closest('#board'):target?.closest('.cell')!==cells[i])issues.push([shape,i]);
+      }
+    }
+    return [new Set(seen).size,issues];
+  });
+  assert.deepEqual(contours,[6,[]]);
+  console.log('Playable cells, cutouts, frame size and medals verified on all six outlines');
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>host.close());
