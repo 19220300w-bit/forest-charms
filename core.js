@@ -12,11 +12,15 @@ function rng(seed){
 }
 function shuffle(a,r=Math.random){for(let i=a.length-1;i>0;i--){let k=Math.floor(r()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a}
 function tile(c,h=0,s=''){return {c,h,s}}
-function fresh(locks,k=6,r=Math.random){
+// Holes are permanent boundaries, distinct from nulls awaiting gravity.
+const hole=t=>t?.c===-1;
+const blocked=t=>hole(t)||!!t.h;
+function fresh(locks,k=6,r=Math.random,mask=ids){
  let b=[];
  for(const i of ids){
- let c;
- do{c=Math.floor(r()*k)}while(!locks[i]&&previous[i].some(p=>p.every(j=>!b[j].h&&b[j].c===c)));
+ if(!mask.includes(i)){b.push(tile(-1));continue}
+ let c=Math.floor(r()*k);
+ while(!locks[i]&&previous[i].some(p=>p.every(j=>!b[j].h&&b[j].c===c)))c=(c+1)%k;
  b.push(tile(c,locks[i]||0))
  }
  return b
@@ -31,7 +35,7 @@ function matched(b,i){
 function moves(b){
  const a=[];
  for(const [i,j] of pairs){
- if(b[i].h||b[j].h)continue;
+ if(blocked(b[i])||blocked(b[j]))continue;
  if(b[i].s||b[j].s){a.push([i,j]);continue}
  if(b[i].c===b[j].c)continue;
  swap(b,i,j);if(matched(b,i)||matched(b,j))a.push([i,j]);swap(b,i,j)
@@ -54,13 +58,13 @@ function formations(b){
  for(const l of lines){
  let start=0;
  for(let q=1;q<=N;q++){
- if(q===N||b[l[q]].h||b[l[start]].h||b[l[q]].c!==b[l[start]].c){
+ if(q===N||blocked(b[l[q]])||blocked(b[l[start]])||b[l[q]].c!==b[l[start]].c){
  if(q-start>=3)add(l.slice(start,q),l[1]-l[0]===1?'row':'col');
  start=q
  }
  }
  }
- for(const a of squares)if(a.every(i=>!b[i].h&&b[i].c===b[a[0]].c))add(a,'fly');
+ for(const a of squares)if(a.every(i=>!blocked(b[i])&&b[i].c===b[a[0]].c))add(a,'fly');
  for(const g of groups){
  const {parts:p}=g;
  const longest=p.reduce((a,v)=>a.cells.length>=v.cells.length?a:v);

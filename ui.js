@@ -32,6 +32,8 @@ function shellArt(location,layers=1){
 }
 function goalArt(g,location){
   if(typeof g.id==='number')return '<i class="piece p'+g.id+'"></i>';
+  if(g.id==='cargo')return cargoArt(location);
+  if(trials[g.id])return icon(g.id);
   if(g.id==='ice')return shellArt(location);
   return icon(g.id==='bonus'?'spark':g.id);
 }
@@ -215,7 +217,8 @@ $('undoImport').onclick=()=>{if(backup){readId++;preview(backup,true)}};
 $('cancelLoad').onclick=()=>{showFiles();$('importSave').focus({preventScroll:true})};
 $('confirmLoad').onclick=async()=>{
   if(!pending || busy)return;
-  const next=pending.state;
+  const next=validatedState(pending.state);
+  restoreAwards(next,state);
   busy=true;
   $('confirmLoad').disabled=true;
   const result=await progress.save(next,{backup:snapshot(state),replace:true});
@@ -252,17 +255,25 @@ const cells=ids.map(i=>{
 const painted=[];
 function draw(indices=ids){
  for(const i of indices){
- const t=state.b[i],old=painted[i];
+ const t=state.b[i],old=painted[i],mark=markCell(i);
  // Check identity too. A new falling piece can have the same colour as the one clearing.
- if(old && old.token===t && old.c===t.c && old.h===t.h && old.s===t.s && old.place===place)continue;
- painted[i]={token:t,c:t.c,h:t.h,s:t.s,place};
+ if(old && old.token===t && old.c===t.c && old.h===t.h && old.s===t.s && old.place===place&&old.mark===mark)continue;
+ painted[i]={token:t,c:t.c,h:t.h,s:t.s,place,mark};
+ const empty=hole(t);
+ cells[i].classList.toggle('hole',empty);cells[i].disabled=empty;
+ cells[i].dataset.mark=mark;
+ if(empty){
+   cells[i].replaceChildren();cells[i].removeAttribute('aria-label');
+   cells[i].dataset.power='';cells[i].classList.remove('bonus','frozen');
+   continue;
+ }
  const a=cells[i];a.classList.toggle('frozen',!!t.h);a.classList.toggle('bonus',!!t.s);
  a.dataset.power=t.s;
- a.setAttribute('aria-label',(row(i)+1)+', '+(col(i)+1)+'. '+place.labels[t.c]+(t.h?', '+place.shell.name.toLowerCase()+', слоёв '+t.h:'')+(t.s?', '+effects[t.s]:''));
+ a.setAttribute('aria-label',(row(i)+1)+', '+(col(i)+1)+'. '+place.labels[t.c]+(mark?', '+(trials[mark]?.[0]||({painted:'Закрашено',seal:'Замок',exitPoint:'Выход'}[mark]||'Портал')):'')+(t.h?', '+place.shell.name.toLowerCase()+', слоёв '+t.h:'')+(t.s?', '+effects[t.s]:''));
  const piece='<i class="piece p'+t.c+'"></i>';
  // The first child moves as one unit, including the bonus border and badge.
  const token=t.s?'<span class="bonus-token">'+piece+gem(t.s)+'</span>':piece;
- a.innerHTML=token+(t.h?shellArt(place,t.h)+(t.h>1?'<span class="depth">2</span>':''):'')
+ a.innerHTML=token+(t.h?shellArt(place,t.h)+(t.h>1?'<span class="depth">2</span>':''):'')+markerArt(mark)
  }
 }
 function goals(init=false){
@@ -277,11 +288,12 @@ function goals(init=false){
  }
  state.goals.forEach((g,i)=>{
  const el=$('goals').children[i],done=g.n===g.max;
- if(!init&&el.dataset.count===String(g.n))return;
- el.dataset.count=g.n;
+ const key=g.n+'/'+g.max;
+ if(!init&&el.dataset.count===key)return;
+ el.dataset.count=key;
  if(init){
  const help=g.id==='chain'?'Каскад — новая комбинация после падения фишек. За ход засчитывается один каскад.':g.id==='bonus'?'Создавайте бонусы из четырёх и более фишек':g.id==='ice'?'Соберите комбинацию рядом '+place.shell.nearby+' или используйте бонус':'Соберите фишки «'+place.names[g.id]+'»';
- el.title=help;el.onclick=()=>toast(help,3300);
+ el.title=trials[g.id]?.[1]||help;el.onclick=trials[g.id]?showChallenge:()=>toast(help,3300);
  }
  el.classList.toggle('done',done);el.setAttribute('aria-label',goalName(g,place)+' '+g.n+' из '+g.max);
  el.querySelector('.desc span:last-child').textContent=done?'✓ '+g.max:g.n+' / '+g.max;
@@ -335,9 +347,10 @@ function showDialog(victory){
    dialog.close();
    if(reveal)dialog.querySelector('.motes').replaceChildren();
    if(!victory)return mix();
-   state=start(state.level+1,state.goals);
+   state=start(state.level+1,state.goals,Math.random,state);
    init(true,reveal);
-   if(typeof state.goals[1].id==='string')$('goals').children[1].click()
+   if(state.trial)showChallenge();
+   else if(typeof state.goals[1].id==='string')$('goals').children[1].click()
  };
  setMenu(false);
  dialog.showModal();
@@ -408,13 +421,18 @@ function save(checkpoint=false){
 }
 function check(persist=true,checkpoint=false){
  busy=false;
- if(won(state))showDialog(true);
+ if(won(state)){
+   recordVictory(state,activeTheme);
+   showDialog(true);
+ }
  else if(!moves(state.b).length&&!state.b.some(t=>t.s))showDialog(false);
  if(saveProblem)placeWarning();
  if(persist)return save(checkpoint);
 }
 function renderLevel(){
- clearChoice();place=enterPlace(state.level);draw();goals(true);
+ clearChoice();place=enterPlace(state.level);draw();goals(true);journeyHeader();
+ const first=state.b.findIndex(t=>!blocked(t));
+ for(const i of ids)cells[i].tabIndex=i===first?0:-1;
 }
 function init(persist=true,checkpoint=false){
  renderLevel();
@@ -439,8 +457,26 @@ function moving(i,j,step){
  const delta=(col(j)-col(i))*step+'px '+(row(j)-row(i))*step+'px';
  animate(cells[i].firstElementChild,[{translate:'0 0'},{translate:delta}],145,'ease-in-out')
 }
+async function useHelper(who){
+ if(busy||drag||document.querySelector('dialog[open]'))return;
+ const before=earned(state.book);
+ const helper=summon(state,who);
+ if(!helper)return;
+ clearChoice();busy=true;drawHelpers();
+ if(who===0){
+   await traceLines(helper.lines);
+ }else{
+   const fx=document.createElement('i');
+   fx.className='portrait helperFlight white';
+   document.querySelector('.frame').append(fx);
+   fx.animate([{transform:'translate(-80%,30%) scale(.5)',opacity:0},{offset:.45,transform:'translate(0,-65%) scale(1.12)',opacity:1},{transform:'translate(90%,20%) scale(.6)',opacity:0}],600).onfinish=()=>fx.remove();
+   await sleep(320);
+ }
+ return resolveTurn([],[],before,helper);
+}
 async function play(i,j){
- if(busy)return;
+ if(busy||!state.b[i]||!state.b[j]||blocked(state.b[i])||blocked(state.b[j])||
+    (i!==j&&!near(i).includes(j))||(i===j&&!state.b[i].s))return;
  clearChoice();busy=true;
  const b=state.b;
  const step=stepSize();
@@ -449,13 +485,21 @@ async function play(i,j){
  moving(i,j,step);moving(j,i,step);
  await sleep(140);swap(b,i,j);draw([i,j]);cells[i].style.zIndex='';cells[j].style.zIndex=''
  }
- let matches=formations(b),action=[j,i],depth=0;
+ const matches=formations(b);
  if(!matches.length&&!b[i].s&&!b[j].s){
  moving(i,j,step);moving(j,i,step);await sleep(140);swap(b,i,j);draw([i,j]);busy=false;checkExternal();return
  }
+ return resolveTurn(matches,[j,i],earned(state.book));
+}
+async function resolveTurn(matches,action,before,helper=null){
+ const b=state.b,previous=state.goals[1].n;
+ let depth=0;
  do{
  if(depth===1)countCascade(state);
- const {clear,damage,born,triggers,combo}=wave(state,matches,action);
+ const cargo=state.trial?.kind==='cargo'?state.trial.spots:null;
+ const {clear,damage,born,triggers,combo}=wave(state,matches,action,Math.random,helper);
+ helper=null;
+ drawHelpers();
  if(combo){
    const label=combinations[combo][0];
    toast(label+'!',1050);
@@ -490,23 +534,40 @@ async function play(i,j){
  goals();await sleep(194);
  // A new bonus may land several rows below the cell that created it.
  const created=Array.from(born.keys(),i=>b[i]);
- const distances=drop(b);
- draw(new Set([...clear,...damage,...Object.keys(distances).map(Number)]));
+ const distances=drop(b,Math.random,state);
+ draw(state.trial?ids:new Set([...clear,...damage,...Object.keys(distances).map(Number)]));
  const step=stepSize();
+ if(cargo)moveCargo(cargo,step);
  let ms=150;
  for(const [k,d] of Object.entries(distances)){
  const len=145+Math.sqrt(d)*55;ms=Math.max(ms,len);
- animate(cells[k].firstElementChild,[{translate:'0 -'+step*d+'px',opacity:b[k].s?1:.15},{translate:'0 3px',offset:.84,opacity:1},{translate:'0 0'}],len,'ease-out')
+ const portal=state.trial?.kind==='gates'&&crossedGate(+k,d);
+ const dx=portal?step*(7-2*col(k)):0;
+ const fall=[{translate:(dx?dx+'px':'0')+' -'+step*d+'px',opacity:b[k].s?1:.15}];
+ if(portal){
+   const crossing=(3.5-row(k)+d)/d;
+   fall.push({offset:crossing*.8,translate:dx+'px '+step*(3.5-row(k))+'px',opacity:0},
+             {offset:crossing*.8+.025,translate:'0 '+step*(3.5-row(k))+'px',opacity:0});
+ }
+ fall.push({translate:'0 3px',offset:.84,opacity:1},{translate:'0 0',opacity:1});
+ animate(cells[k].firstElementChild,fall,len,'ease-out')
  }
  for(const token of created)animate(cells[b.indexOf(token)].firstElementChild,[{transform:'scale(.2)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],280);
  depth++;await sleep(ms);matches=formations(b);action=[]
  }while(matches.length);
- return check()
+ const wings=state.trial?.kind==='wings'?state.trial.spots:null;
+ finishTurn(state,depth,previous);
+ if(state.trial)draw();
+ if(wings)animateWings(wings);
+ goals();drawHelpers();
+ const saving=check();
+ announceAwards(before);
+ return saving;
 }
 function select(i){
- if(busy||end.open||arrival.open||guide.open||transfer.open||appearance.open)return;
+ if(busy||hole(state.b[i])||document.querySelector('dialog[open]'))return;
  const t=state.b[i];
- if(t.h){clearChoice();toast('Соберите комбинацию рядом '+place.shell.nearby);animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
+ if(t.h){clearChoice();toast(state.trial?.seals.includes(i)?'Сначала соберите ключи':'Соберите комбинацию рядом '+place.shell.nearby);animate(cells[i],[{translate:'-4px'},{translate:'4px'},{translate:'0'}],160);return}
  if(selected===i){if(t.s)play(i,i);else clearChoice();return}
  if(selected>=0&&near(selected).includes(i)){play(selected,i);return}
  clearChoice();selected=i;cells[i].classList.add('chosen');
@@ -527,7 +588,7 @@ function swipe(e,up){
  if(Math.max(Math.abs(dx),Math.abs(dy))>cells[i].offsetWidth*.32){
  drag=null;
  const j=i+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):Math.sign(dy)*8);
- if(!near(i).includes(j))return;
+ if(!near(i).includes(j)||hole(state.b[j]))return;
  if(state.b[i].h||state.b[j].h)select(state.b[i].h?i:j);
  else play(i,j)
  }else if(up){drag=null;select(i)}
@@ -542,21 +603,24 @@ board.onkeydown=e=>{
  const i=+e.target.dataset.index;
  if(e.key==='Escape')clearChoice();
  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];
- if(step){e.preventDefault();if(near(i).includes(i+step)){cells[i].tabIndex=-1;cells[i+step].tabIndex=0;cells[i+step].focus()}}
+ if(step){e.preventDefault();if(near(i).includes(i+step)&&!hole(state.b[i+step])){cells[i].tabIndex=-1;cells[i+step].tabIndex=0;cells[i+step].focus()}}
 };
 $('tip').onclick=()=>{
- if(busy)return;clearChoice();let a=chooseHint(state);
+ if(busy||drag)return;
+ clearChoice();let a=chooseHint(state);
+ if(!state.run.assisted){state.run.assisted=true;save()}
  if(!a){const k=state.b.findIndex(t=>t.s);if(k===-1)return showDialog(false);a=[k];toast('Нажмите на бонус дважды')}
  for(const i of a)cells[i].classList.add('hinted');
  if(a.length===2&&a.every(i=>state.b[i].s))toast('Поменяйте подсвеченные бонусы местами');
 };
 async function mix(){
- if(busy)return;busy=true;clearChoice();
- for(const i of ids)if(!state.b[i].h)animate(cells[i].firstChild,[{transform:'scale(1)'},{transform:'scale(.08) rotate(90deg)'}],145);
+ if(busy||drag)return;busy=true;state.run.assisted=true;clearChoice();
+ for(const i of ids)if(!blocked(state.b[i])&&!state.b[i].s)animate(cells[i].firstChild,[{transform:'scale(1)'},{transform:'scale(.08) rotate(90deg)'}],145);
  await sleep(138);resetBoard(state);draw();
- for(const i of ids)if(!state.b[i].h)animate(cells[i].firstChild,[{transform:'scale(.08) rotate(-90deg)'},{transform:'scale(1)'}],230);
+ for(const i of ids)if(!blocked(state.b[i])&&!state.b[i].s)animate(cells[i].firstChild,[{transform:'scale(.08) rotate(-90deg)'},{transform:'scale(1)'}],230);
  await sleep(220);return check()
 }
 $('mix').onclick=mix;
+wireJourney();
 init(!!resumed || (!initial&&!progress.status),resumed?.checkpoint);
 if(progress.status)reportSave(progress.status);

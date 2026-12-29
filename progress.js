@@ -1,4 +1,4 @@
-// JSON files keep format v1. Only the local record contains recovery history.
+// Both legacy and current snapshots use this store. Only the local record contains recovery history.
 function readRecord(raw) {
   const safe=fn=>{try{return fn()}catch{return null}};
   const record=safe(()=>JSON.parse(raw));

@@ -8,6 +8,7 @@ if(location.protocol!=='file:' && 'serviceWorker' in navigator){
     const image=file=>'url("./'+file+'.webp'+suffix+'")';
     const root=document.documentElement.style;
     root.setProperty('--shells',image('shells'));
+    document.body.style.setProperty('--portraits',image('cats-icons'));
     for(const node of [document.body,arrival]){
       if(!node.dataset.biome || (node===arrival&&!arrival.open))continue;
       const canvas=node===document.body?root:node.style;

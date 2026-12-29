@@ -1,20 +1,24 @@
 const effects={row:'Ветер по горизонтали',col:'Ветер по вертикали',boom:'Вспышка',rain:'Радуга',fly:'Светлячок'};
-const goalName=(g,place)=>g.id==='ice'?place.shell.task:g.id==='bonus'?'Бонусы':g.id==='chain'?'Каскады':place.names[g.id];
+const goalName=(g,place)=>trials[g.id]?.[0]??(g.id==='ice'?place.shell.task:g.id==='bonus'?'Бонусы':g.id==='chain'?'Каскады':place.names[g.id]);
 function countCascade(s){
  const g=s.goals.find(x=>x.id==='chain');
  if(g)g.n=Math.min(g.max,g.n+1)
 }
 const won=s=>s.goals.every(g=>g.n>=g.max);
-function start(level,prev=[],r=Math.random){
+function start(level,prev=[],r=Math.random,from){
+ // Version 1 saves carry no shuffle seed. Give each resumed journey a fresh order.
+ const priorSeed=from?.shape==='square'&&from.seed===0?undefined:from?.seed;
+ const seed=priorSeed??Math.floor(r()*0x100000000);
+ const shape=shapeAt(level,seed),mask=masks[shape];
  const colors=shuffle([0,1,2,3,4,5],r),pick=n=>Math.floor(n*r());
- const count=level===1?6:Math.min(10,4+pick(4)+Math.floor(level/4));
+ const limit=level===1?6:Math.min(10,4+pick(4)+Math.floor(level/4));
  const locks={};
- // Keep the ice spread out so every shell has an exposed side.
- let pos=level===1?[10,13,25,38,50,53]:shuffle(ids.slice(),r);
+ const pos=level===1?[10,13,25,38,50,53]:shuffle(mask.filter(i=>!centre(i)),r);
  for(const i of pos){
- if(!near(i).some(j=>locks[j]))locks[i]=level>3&&pick(100)<Math.min(45,(level-3)*7)?2:1;
- if(Object.keys(locks).length===count)break
+   if(!near(i).some(j=>locks[j]))locks[i]=level>3&&pick(100)<Math.min(45,(level-3)*7)?2:1;
+   if(Object.keys(locks).length===limit)break;
  }
+ const count=Object.keys(locks).length;
  const goalType=level===3?'bonus':level===5?'chain':level<4?colors[1]:[colors[1],colors[1],'bonus','chain'][pick(4)];
  let g=level===1?[[0,12],[4,10],['ice',6]]:[[colors[0],10+pick(6)+Math.min(12,level)], [goalType,0],['ice',count]];
  if(level>1){
@@ -28,34 +32,58 @@ function start(level,prev=[],r=Math.random){
    if(typeof goalType==='number')g[1][1]+=offset;
    else if(Math.abs(offset)===2)g[1][1]+=Math.sign(offset);
  }
- const state={level,goals:g.map(([id,max])=>({id,max,n:0})),b:[]};
+ const state={level,seed,shape,goals:g.map(([id,max])=>({id,max,n:0})),b:[]};
  resetBoard(state,r,locks);
+ newTrial(state,r);
+ travel(state,from);
  // Give new players an immediately playable fusion.
  if(level===1) {state.b[27].s='row';state.b[28].s='boom'}
  return state
 }
+// Every new silhouette has the same unlocked centre. A constructive shuffle
+// reserves a swap that makes a wind and drops three equal pieces into a column.
+// This makes colour, bonus and cascade goals reachable even on a dry board.
+function plannedSwap(s,b,r){
+ const needed=s.goals.filter(g=>typeof g.id==='number'&&g.n<g.max).map(g=>g.id);
+ const colors=[...needed,...shuffle([0,1,2,3,4,5].filter(k=>!needed.includes(k)),r)];
+ const [a,c,d,e,f]=colors;
+ const plan=[[c,d,e,f],[c,d,e,f],[a,a,d,a],[c,f,a,e]];
+ if(ids.some(i=>centre(i)&&b[i]))return false;
+ for(const i of ids)if(centre(i))b[i]=tile(plan[row(i)-2][col(i)-2]);
+ return true;
+}
 function resetBoard(state,r=Math.random,locks=state.b.map(t=>t.h)){
- if(!state.b.length){
-   do{state.b=fresh(locks,6,r)}while(moves(state.b).length<4);
-   return;
+ const mask=masks[state.shape||'square'],initial=!state.b.length;
+ if(initial)for(let n=0;n<40;n++){
+   const b=fresh(locks,6,r,mask);
+   if(moves(b).length>=4){state.b=b;return}
  }
- // Pin whole tokens first so future neighbours take part in match checks.
- const pinned=state.b.map(t=>t.h||t.s?t:null);
- const free=ids.filter(i=>!pinned[i]);
+ const pinned=initial?ids.map(i=>!mask.includes(i)?tile(-1):locks[i]?tile(0,locks[i]):null)
+                     :state.b.map(t=>blocked(t)||t.s?t:null);
  const colors=[0,1,2,3,4,5];
- for(let attempt=0;attempt<128;attempt++){
+ let best=null;
+ for(let attempt=0;attempt<96;attempt++){
    const b=pinned.slice();
-   for(const i of free){
+   if(attempt<48)plannedSwap(state,b,r);
+   for(const i of mask){
+     if(b[i])continue;
      const c=shuffle(colors,r).find(c=>!patterns[i].some(p=>p.every(j=>b[j]?.h===0&&b[j].c===c)));
      if(c===undefined)break;
      b[i]=tile(c);
    }
-   if(!b.includes(null)&&moves(b).length>=4){
-     state.b=b;
-     return;
-   }
+   if(b.includes(null)||formations(b).length)continue;
+   const choices=moves(b).length;
+   if(choices>=4){state.b=b;return}
+   if(choices)best=b;
  }
- // Keep the valid original intact if an unusually constrained board cannot be filled.
+ if(best&&!initial){state.b=best;return}
+ if(!initial&&state.b.some(t=>t.s))return; // A pinned power is always directly playable.
+ // A last-resort deterministic rescue for an unlucky fill, including old boards.
+ const b=fresh(locks,6,rng(545),mask);
+ const free=mask.filter(i=>!b[i].h);
+ if(!initial)for(const i of mask)if(state.b[i].h)b[i]=state.b[i];
+ for(const i of free){if(moves(b).length>=4)break;b[i].s='row'}
+ state.b=b;
 }
 function chooseHint(state){
  const b=state.b;
@@ -69,7 +97,11 @@ function chooseHint(state){
  for(const g of formations(b)){
  score+=g.s?10:0;
  for(const k of g.cells){
- score+=near(k).filter(n=>b[n].h).length*4;
+ score+=near(k).filter(n=>b[n].h&&!state.trial?.seals.includes(n)).length*4;
+ const t=state.trial;
+ if(t?.spots.includes(k))score+=16;
+ if(t?.kind==='cargo'&&t.spots.some(i=>col(k)===col(i)&&k>i))score+=24;
+ if(t?.kind==='gates'&&[3,4].includes(col(k))&&row(k)>=4)score+=12;
  if(state.goals.some(a=>a.id===b[k].c&&a.n<a.max))score++
  }
  }
@@ -98,7 +130,7 @@ function comboPair(b) {
 
 // A wave handles a simultaneous group of hits. Sets keep hits on ice and
 // collected pieces unique even when several overlapping effects reach them.
-function wave(state, groups, action=[], r=Math.random) {
+function wave(state, groups, action=[], r=Math.random, helper=null) {
   const b=state.b, clear=new Set(), damage=new Set(), born=new Map(), triggers=[];
   const [center, source]=action;
   const combo=center!==source && b[center]?.s && b[source]?.s
@@ -106,7 +138,9 @@ function wave(state, groups, action=[], r=Math.random) {
   function inc(id) {
     for(const g of state.goals) if(g.id===id) g.n=Math.min(g.n+1,g.max);
   }
+  const sealed=i=>state.trial?.seals.includes(i);
   function hit(i) {
+    if(hole(b[i])||sealed(i))return;
     if(b[i].h) damage.add(i);
     else clear.add(i);
   }
@@ -127,7 +161,7 @@ function wave(state, groups, action=[], r=Math.random) {
     triggers.push({s:'boom',i,radius});
   }
   function fly(i, filter=()=>true) {
-    const pool=shuffle(ids.filter(j=>!damage.has(j)&&!clear.has(j)&&filter(j)),r);
+    const pool=shuffle(ids.filter(j=>!hole(b[j])&&!sealed(j)&&!damage.has(j)&&!clear.has(j)&&filter(j)),r);
     const target=pool.find(j=>b[j].h)
       ??pool.find(j=>state.goals.some(g=>g.id===b[j].c && g.n<g.max))
       ??pool[0];
@@ -138,6 +172,7 @@ function wave(state, groups, action=[], r=Math.random) {
     return target;
   }
 
+  if(helper){helper.lines.forEach(line);helper.hits.forEach(hit)}
   for(const i of action) if(b[i].s) hit(i);
   for(const g of groups) {
     for(const i of g.cells) hit(i);
@@ -195,7 +230,7 @@ function wave(state, groups, action=[], r=Math.random) {
   // Iteration visits bonuses reached by earlier effects in the same wave.
   for(const i of clear) {
     const t=b[i];
-    for(const j of near(i)) if(b[j].h) damage.add(j);
+    for(const j of near(i)) if(b[j].h&&!sealed(j)) damage.add(j);
     if(!t.s || (combo && action.includes(i))) continue;
     if(t.s==='row') line(row(i));
     if(t.s==='col') line(N+col(i));
@@ -208,6 +243,8 @@ function wave(state, groups, action=[], r=Math.random) {
     }
     if(t.s==='fly') fly(i);
   }
+  trialHits(state,clear);
+  recordWave(state,combo,born.size);
   for(const i of damage) if(--b[i].h===0) inc('ice');
   for(const i of clear) {
     inc(b[i].c);
@@ -216,20 +253,32 @@ function wave(state, groups, action=[], r=Math.random) {
   }
   return {clear,damage,born,triggers,combo};
 }
-function drop(b,r=Math.random){
- const distance={};
- for(let x=0;x<8;x++){
- let dest=56+x;
- for(let i=dest;i>=x-8;i-=8){
- if(i<0||b[i]?.h){
- const d=(dest-i)/8;
- while(dest>i){b[dest]=tile(Math.floor(r()*6));distance[dest]=d;dest-=8}
- dest=i-8
- }else if(b[i]){
- if(i!==dest){b[dest]=b[i];b[i]=null;distance[dest]=(dest-i)/8}
- dest-=8
+function crossedGate(i,d){
+ return (col(i)===3||col(i)===4)&&row(i)>=4&&row(i)-d<4;
+}
+function drop(b,r=Math.random,state){
+ const distance={},portal=state?.trial?.kind==='gates';
+ for(let x=0;x<N;x++){
+   const lane=portal?gateLanes[x]:lines[N+x];
+   let dest=N-1;
+   for(let n=dest;n>=-1;n--){
+     const token=b[lane[n]];
+     if(n<0||(token&&blocked(token))){
+       const d=dest-n;
+       while(dest>n){
+         const index=lane[dest--];
+         b[index]=tile(Math.floor(r()*6));distance[index]=d;
+       }
+       dest=n-1;
+     }else if(token){
+       if(n!==dest){b[lane[dest]]=token;b[lane[n]]=null;distance[lane[dest]]=dest-n}
+       dest--;
+     }
+   }
  }
+ if(portal){
+   const goal=state.goals[1];
+   for(const [index,d] of Object.entries(distance))if(crossedGate(+index,d))goal.n=Math.min(goal.max,goal.n+1);
  }
- }
- return distance
+ return distance;
 }

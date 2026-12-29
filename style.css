@@ -540,3 +540,109 @@ body[data-biome=cats] .cell .p1{inset:8%}
  :root:has(body[data-biome=cats]){--sz:min(71svh,54vw,688px)}
  body[data-biome=cats] main{min-height:calc(var(--H) - clamp(72px,12svh,115px));padding:6px 0 12px}
 }
+
+/* The frame stays square. Cutouts keep their grid positions but cannot take input. */
+#board:has(.hole){
+ background:radial-gradient(ellipse at 50% 40%,#28636e21,#060f2099),linear-gradient(#03152992,#07172cb8),var(--scene) var(--focus) center/cover,var(--shade)
+}
+.cell.hole{visibility:hidden;pointer-events:none}
+.cell[data-mark=painted]{background:linear-gradient(140deg,#ffd57966,#ffc32935),var(--surface);box-shadow:inset 0 0 0 1px #ffde8375}
+.cell[data-mark=painted]:before{content:'';width:12%;aspect-ratio:1;position:absolute;left:5%;top:5%;background:#fff1a3;border-radius:50%;box-shadow:0 0 7px #f8c43a}
+.cell svg.tokenMark{
+ pointer-events:none;position:absolute;left:0;top:0;width:48%;height:48%;z-index:1;
+ background:#11203aed;border-radius:50%;filter:drop-shadow(0 2px 2px #101223bb);stroke:none;box-shadow:0 0 0 1px #ffe587
+}
+.cell[data-mark=wings] .tokenMark{animation:flutter 1.3s ease-in-out infinite;transform-origin:45% 65%}
+@keyframes flutter{50%{transform:translate(12%,4%) rotate(9deg) scaleX(.8)}}
+.cell[data-mark=cargo] .tokenMark,.cell[data-mark=seal] .tokenMark{width:55%;height:55%}
+.passage{position:absolute;z-index:1;width:90%;height:19%;top:-7%;border-radius:50%;border:2px solid #d0faff;background:#16508399;box-shadow:0 0 8px #86eeff,inset 0 0 5px #6effd9;pointer-events:none}
+[data-mark=outlet] .passage{top:auto;bottom:-7%;border-color:#e5acff;box-shadow:0 0 6px #bf72ff}
+.parcel,.destination{display:block;position:relative;aspect-ratio:1;width:100%;border:2px solid #ffe5a0;border-radius:50%;box-shadow:0 2px 4px #071625bb,inset 0 0 6px #fff685;background:radial-gradient(#fff1ab,#ae6a26);pointer-events:none}
+.cell>.parcel,.cell>.destination,.cell>.delivered{position:absolute;width:49%;left:1%;top:1%;z-index:2;pointer-events:none}
+.cell>.destination{top:auto;bottom:0;left:0;background:#104d45;border-color:#92ffe5;box-shadow:0 0 5px #8dffe9}
+.cell>.delivered{aspect-ratio:1}
+.parcel .piece,.destination .piece,.cell .parcel .piece,.cell .destination .piece{inset:0!important;filter:none!important}
+.cell:is([data-mark=cargo],[data-mark=wings],[data-mark=keys],[data-mark=gems],[data-mark=ivy]):not(.frozen)>.piece{inset:14% 3% 4% 16%!important}
+.dashPath{position:absolute;width:100%;height:12.5%;background:linear-gradient(transparent,#ffeb91c4,transparent);opacity:0}
+.dashPath.vertical{width:12.5%;height:100%;background:linear-gradient(90deg,transparent,#ffeb91c4,transparent)}
+.dashPath .portrait{height:100%;aspect-ratio:1;filter:drop-shadow(0 0 6px #fff7ac)}
+.dashPath.vertical .portrait{height:12.5%}
+#location.challenge{cursor:help}
+#location.challenge:after{content:' ?';display:inline-block;width:1.25em;margin-left:6px;background:#0003;border:1px solid #fbd171a1;border-radius:100%;font-size:.86em;line-height:1.2}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) 2.95em;gap:.7em;align-items:center}
+#tip{grid-area:1/1}#mix{grid-area:2/1}#helper0{grid-area:1/2}#helper1{grid-area:2/2}
+.actions .companion{
+ display:grid;position:relative;width:100%;height:auto;aspect-ratio:1;place-items:center;
+ background:conic-gradient(#ffec86,#ef9832 var(--fuel),#0b283a99 var(--fuel));
+ border:1px solid #f6d482;border-radius:50%;padding:0;box-shadow:0 2px 6px #06121dbb
+}
+.companion:before{content:'';position:absolute;inset:7%;background:radial-gradient(ellipse at 45% 25%,#426888,var(--shade));border-radius:50%}
+.companion i,.portrait{display:block;background:var(--portraits) 100% 0/300% 200% no-repeat;filter:drop-shadow(0 2px 2px #05192b88)}
+.companion i{position:absolute;inset:6% 10% 14%;pointer-events:none}
+.companion.white i,.portrait.white{background-position:0% 100%}
+.companion small{position:absolute;bottom:-7%;right:-5%;font:bold clamp(10px,.64em,13px)/1.1 var(--serif);letter-spacing:.01em;padding:1px 4px;color:#fff0c7;background:var(--shade);border-radius:18px;border:1px solid #ffdb76}
+.actions .companion.ready{animation:charged 1.7s infinite alternate}
+.companion.ready small{color:#153127;background:#b6ffe1}
+@keyframes charged{0%{box-shadow:0 0 6px #ffe077bb}100%{box-shadow:0 0 14px 3px #ffe977ef}}
+.helperFlight{pointer-events:none;position:absolute;width:18%;aspect-ratio:1;top:41%;left:41%;z-index:6;filter:drop-shadow(0 0 6px #ffe7a7)}
+@media(orientation:portrait),(aspect-ratio:1/1){
+ .actions{grid-template-columns:minmax(0,.93fr) min(11.8vw,var(--actions)) min(11.8vw,var(--actions)) minmax(0,1.07fr);gap:1.7vw}
+ #mix{grid-area:1/4}#helper1{grid-area:1/3}
+ .actions #mix,.actions #tip{font-size:clamp(13px,3.6vw,19px);gap:3px}
+}
+@media(orientation:portrait) and (max-width:520px),(orientation:landscape) and (max-width:720px){
+ .actions #mix svg,.actions #tip svg{display:none}
+}
+@media(orientation:landscape) and (max-height:675px){
+ .actions{grid-template-columns:minmax(0,1fr) clamp(29px,calc(var(--H)*.095),47px);gap:6px 9px}
+ .actions button{font-size:clamp(13px,1.95vw,16px)}
+}
+@media(orientation:landscape) and (min-height:676px){
+ .actions #mix,.actions #tip{font-size:.95em;gap:6px}
+}
+#medalsMenu i,#toggleMenu.newMedal:after{content:'';width:9px;height:9px;border-radius:100%;background:#ffdf6f;box-shadow:0 0 7px #ffcc43}
+#toggleMenu.newMedal{position:relative}
+#toggleMenu.newMedal:after{position:absolute;right:0;top:0}
+#album{width:min(580px,94vw);padding:25px 19px 20px}
+.albumSummary{margin:12px 0 17px}
+.albumSummary p{font-size:15px;margin:10px auto 0;color:#fff3cf;text-wrap:balance}
+.progressLine{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--gold);font-size:14px;white-space:nowrap}
+.progressLine .track{display:block;flex:1;min-width:15px;margin:0;height:7px}
+.albumSummary .progressLine,#detailMeter{max-width:290px;margin:auto}
+.honours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.honour{
+ padding:13px 9px 12px;display:flex;flex-direction:column;gap:6px;justify-content:flex-start;
+ background:linear-gradient(145deg,#31516b55,#02162766);border-radius:18px;border:1px solid #c1d9e038;
+ box-shadow:inset 0 1px #cde5f428,0 3px 7px #011a244d;min-height:182px
+}
+.medallion{display:block;color:#fff;border:0;stroke:none;filter:drop-shadow(0 4px 4px #06111f80)}
+.honour .medallion{width:clamp(64px,15vw,82px);height:auto}
+.honour:not(.earned) .medallion{opacity:.8;filter:saturate(.28) brightness(.9) drop-shadow(0 2px 3px #0006)}
+.honour.earned{border-color:#ffcd70;background:radial-gradient(circle at top,#e6ac6240,transparent 60%),#011c2938}
+.honour[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffd272,0 0 9px #ffc15d66}
+.honour strong{font-size:16px;color:#ffedb4;line-height:1.1;text-wrap:balance}
+.honour>span{font-size:13px;color:#ebf6f1;font-weight:400;line-height:1.18;text-wrap:balance}
+.honour small,.honour .progressLine{margin-top:auto;width:100%;font-size:12px;color:#ffdb89;padding-top:4px}
+.honour .progressLine{gap:5px;font-size:13px}
+.honour .track{height:5px}
+#detail{width:min(410px,94vw)}
+#detailEmblem>*{display:block;width:clamp(61px,14vh,108px);height:auto;aspect-ratio:1;margin:0 auto 10px}
+#detailTitle{font-size:clamp(21px,5.7vw,27px)}
+#detailNote{font-size:16px;line-height:1.38;color:#f7f4e0;text-wrap:pretty}
+#detail .primary{margin-top:20px}
+.earnedBanner{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:bold;color:#ffe4a5;margin:12px auto;line-height:1.1}
+.earnedBanner .medallion{width:52px;flex:none;animation:emerge .6s ease-out both}
+.frame.decorated{background:linear-gradient(125deg,#fff7c9,var(--stone) 13%,var(--setting) 32%,var(--stone) 57%,var(--setting) 81%,#fff9ac) !important;box-shadow:0 0 0 1px var(--stone),0 4px 0 var(--setting),0 0 20px var(--setting),0 16px 30px #00142399}
+.frame.decorated:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:5%;box-shadow:inset 0 0 0 2px var(--stone)}
+.frame.decorated #board{box-shadow:0 0 0 1px var(--stone),0 0 7px var(--setting)}
+@media(max-width:525px){
+ #album{padding:22px 12px 14px}
+ #albumTitle{font-size:24px}
+ .honours{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .honour{padding:10px 6px}
+}
+@media(max-height:470px){
+ #detail{padding-block:12px}#detailNote{margin:7px 0;font-size:14px}
+ #detailEmblem>*{width:54px}#detail .primary{margin-top:10px;height:2.25em}
+ .earnedBanner{margin:6px auto;font-size:14px}.earnedBanner .medallion{width:31px}
+}
