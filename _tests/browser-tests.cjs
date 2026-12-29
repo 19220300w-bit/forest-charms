@@ -69,7 +69,8 @@ const host=http.createServer((req,res)=>{
     const pair=moves(state.b)[0];await play(...pair);
     return cells.flatMap((el,i)=>{
       const t=state.b[i],unchanged=!pair.includes(i)&&tokens[i]===t&&values[i]===JSON.stringify(t);
-      const valid=el.querySelector('.p'+t.c)&&el.classList.contains('frozen')===!!t.h&&
+      if(hole(t))return el.disabled&&!el.firstChild&&el.classList.contains('hole')?[]:[{i,hole:true}];
+      const valid=!el.disabled&&el.querySelector('.p'+t.c)&&el.classList.contains('frozen')===!!t.h&&
         el.dataset.power===t.s&&(!unchanged||old[i]===el.firstChild);
       return valid?[]:[{i,unchanged,t,css:el.innerHTML.slice(0,120)}];
     });
@@ -148,7 +149,7 @@ const host=http.createServer((req,res)=>{
   }
   assert.deepEqual(motion[0],motion[1]);
   await p.emulateMedia({reducedMotion:'reduce'});
-  await run("state=start(30,[],rng(77));state.b=fresh({},6,rng(1));state.goals.forEach(g=>g.n=g.max);init()");
+  await run("state=start(30,[],rng(77));state.b=fresh({},6,rng(99),masks[state.shape]);state.trial.spots=[];state.goals.forEach(g=>g.n=g.max);init()");
   assert(await run("arrival.open&&arrival.dataset.biome==='pharmacy'&&arrival.getAnimations({subtree:true}).length>0"));
   await p.click('#arrival .primary');await run('progress.queue');
   assert(await run("state.level===31&&place===pharmacy"));
@@ -161,12 +162,16 @@ const host=http.createServer((req,res)=>{
   await switchTo('cats');
   for(const level of [19,20]){
     await p.evaluate(n=>{
-      state=start(n,[],rng(111));state.goals.forEach(g=>g.n=g.max);init(false);
+      state=start(n,[],rng(111));state.b=fresh({},6,rng(99),masks[state.shape]);if(state.trial)state.trial.spots=[];state.goals.forEach(g=>g.n=g.max);init(false);
     },level);
     const id=level===20?'#arrival':'#end';
     assert.equal(await p.locator(id+' .pawBurst svg').count(),18);
     await p.click(id+' .primary');await run('progress.queue');
     assert.equal(await run('state.level'),level+1);
+    if(level===19){
+      assert(await run('detail.open&&state.trial.kind==="gems"'));
+      await p.click('#detail .primary');
+    }
     await p.waitForSelector('.pawBurst',{state:'detached'});
   }
   await switchTo('biomes');
@@ -200,7 +205,7 @@ const host=http.createServer((req,res)=>{
   await p.click('#retrySave');await p.waitForSelector('#storageHelp',{state:'hidden'});
   await run(`window.write=Storage.prototype.setItem;
    Storage.prototype.setItem=function(){throw new DOMException('Storage full','QuotaExceededError')};
-   state=start(20,[],rng(4));state.b=fresh({},6,rng(60));state.goals.forEach(g=>g.n=g.max);init()`);
+   state=start(20,[],rng(4));state.b=fresh({},6,rng(99),masks[state.shape]);state.trial.spots=[];state.goals.forEach(g=>g.n=g.max);init()`);
   await p.waitForSelector('#arrival #saveWarning');
   assert.equal(await run("storageHelp.open"),false);
   await p.click('#saveWarning');
@@ -231,6 +236,30 @@ const host=http.createServer((req,res)=>{
     assert.equal(await sprite(),528);
     console.log('503 on sky-icons during installation and level 92, preview replaced by full image');
   }
+  // Play a real fusion, wear its reward, and resume after the browser reloads.
+  await run('state=start(1,[],rng(24));init()');
+  await p.click('[data-index="27"]');await p.click('[data-index="28"]');
+  await p.waitForFunction('!busy && state.book.fusion===1');
+  await p.click('#toggleMenu');await p.click('#medalsMenu');
+  assert.equal(await p.locator('.honour').count(),12);
+  await p.click('.honour.earned:first-child');await p.click('#detail .primary');await p.click('#album .close');
+  await run('progress.queue');await p.reload();
+  assert(await run("state.book.equipped==='fusion'&&document.querySelector('.frame').classList.contains('decorated')"));
+  await run('state=start(10,[],rng(35),state);state.charge=costs.slice();init()');
+  await p.click('#location');
+  assert((await p.textContent('#detailTitle')).includes('Доставка'));
+  await p.click('#detail .primary');
+  for(const n of [1,0]){
+    await p.click('#helper'+n);
+    await p.click('#detail .primary');
+    await p.waitForFunction('!busy');
+  }
+  await run('progress.queue');
+  const latest=await run('state');
+  await p.reload();
+  assert.deepEqual(await run('state'),latest);
+  assert(await run('state.run.used===3 && state.book.duet===1 && !saveProblem'));
+  console.log('Fusion, album, equipped medal, trial rules, both helpers and reload OK');
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>host.close());

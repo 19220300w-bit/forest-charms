@@ -1,16 +1,16 @@
 // No packages needed. The scripts run together just as they do on the page.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-const scripts=['core.js','game.js','saves.js','progress.js'];
-const {ids,row,col,tile,rng,near,pairs,formations,wave,drop,start,resetBoard,chooseHint,moves,won,
+const scripts=['core.js','journey.js','game.js','saves.js','progress.js'];
+const {ids,row,col,tile,rng,near,pairs,formations,wave,drop,finishTurn,start,resetBoard,chooseHint,moves,won,
   swap,countCascade,combinations,snapshot,checkedSnapshot,validatedState,ProgressStore}
   =vm.runInThisContext('(()=>{'+scripts.map(read).join('\n')+
-  '\nreturn {ids,row,col,tile,rng,near,pairs,formations,wave,drop,start,resetBoard,chooseHint,moves,won,'+
+  '\nreturn {ids,row,col,tile,rng,near,pairs,formations,wave,drop,finishTurn,start,resetBoard,chooseHint,moves,won,'+
   'swap,countCascade,combinations,snapshot,checkedSnapshot,validatedState,ProgressStore}})()');
 const assert=require('node:assert/strict');
 function stable(s){
  const b=s.b;assert.equal(b.length,64);
- assert(b.every(t=>t&&Number.isInteger(t.c)&&t.c>=0&&t.c<=5&&t.h>=0&&t.h<=2));
+ assert(b.every(t=>t&&Number.isInteger(t.c)&&t.c>=-1&&t.c<=5&&t.h>=0&&t.h<=2));
  assert.equal(formations(b).length,0)
 }
 for(let [s,spots] of [['',[1,2,3]],['row',[0,1,2,3]],['col',[0,8,16,24]],['rain',[2,3,4,5,6]],['fly',[0,1,8,9]],['boom',[0,8,16,17,18]],['boom',[2,3,4,11,19]],['boom',[1,8,9,10,17]]]){
@@ -32,14 +32,14 @@ for(let n=1;n<=300;n++){
  if(!a){const k=b.findIndex(t=>t.s);if(k>=0)a=[k,k];else{resetBoard(s,r);resets++;b.splice(0,64,...s.b);s.b=b;continue}}
  let [i,j]=a;
  assert(!b[i].h&&!b[j].h);swap(b,i,j);
- let groups=formations(b),action=[j,i];
+ const before=s.goals[1].n;let groups=formations(b),action=[j,i];
  assert(groups.length||b[i].s||b[j].s);let depth=0;
  do{
- wave(s,groups,action,r);drop(b,r);depth++;
+ wave(s,groups,action,r);drop(b,r,s);depth++;
  action=[];groups=formations(b);
  if(depth===2)countCascade(s);
  }while(groups.length);
- stable(s);turns++
+ finishTurn(s,depth,before,r);stable(s);turns++
  }
  assert(won(s),'level '+n);stages.push(turns);
 }
@@ -87,12 +87,12 @@ console.log(total,'fusion tests,',tested.size,'combinations, ice and chain react
 
 for(let n=1;n<=1000;n++){
   const state=start(n,[],r);
-  const selectable=state.b.filter(t=>!t.h);
+  const selectable=state.b.filter(t=>!t.h&&t.c>=0);
   for(const t of selectable.slice(0,n%selectable.length))t.s=['fly','rain','row','boom','col'][n%5];
   const original=structuredClone(state);
   resetBoard(state,r);
   assert.deepEqual(original.goals,state.goals);
-  original.b.forEach((t,i)=>{if(t.h||t.s)assert.deepEqual(state.b[i],t)});
+  original.b.forEach((t,i)=>{if(t.c===-1||t.h||t.s)assert.deepEqual(state.b[i],t)});
   assert(moves(state.b).length>=4);
   assert.deepEqual(checkedSnapshot(snapshot(state)).state,state);
 }
