@@ -42,14 +42,19 @@ h2{text-transform:uppercase;font-size:.78em;letter-spacing:.16em;color:var(--gol
 .actions button,dialog button.primary{width:100%;height:3.08em;border-radius:1em;font-size:1.05em;font-weight:700}
 button.primary{background:linear-gradient(#ffe7a0 0%,#ffd674 40%,#efae45 100%);color:#492c13;text-shadow:0 1px 0 #ffeab9;border:1px solid #ffe9a9;box-shadow:inset 0 2px 2px #fffac799,0 3px 0 #986024,0 7px 16px #00161c7a}
 #mix svg{color:#ffda85}
-.frame{position:relative;width:var(--sz);height:var(--sz);padding:var(--pad);border-radius:5%;background:linear-gradient(135deg,#fff0a2,#a7793b 18%,#ebc574 42%,#895125 68%,#ffdf96);box-shadow:0 18px 45px #00121c99,0 4px 0 #694524,0 0 0 2px #3c2f1b}
-.frame:before{content:'';position:absolute;inset:3px;border-radius:4.6%;background:linear-gradient(135deg,var(--surface),var(--shade));box-shadow:inset 0 0 6px #011c23}
-.corner{position:absolute;pointer-events:none;width:10%;height:10%;top:-.45%;left:-.45%;filter:drop-shadow(0 2px 2px #001d25)}
-.corner:nth-of-type(2){left:auto;right:-.45%;transform:scaleX(-1)}
-.corner:nth-of-type(3){top:auto;bottom:-.45%;transform:scaleY(-1)}
-.corner:nth-of-type(4){top:auto;left:auto;right:-.45%;bottom:-.45%;transform:rotate(180deg)}
-#board,#fx{position:absolute;inset:var(--pad);border-radius:3%;overflow:hidden}
-#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);touch-action:none;background:#072431;box-shadow:0 0 0 1px #e3bb65aa,0 0 0 4px #021c2166}
+.frame{
+ position:relative;width:var(--sz);height:var(--sz);padding:var(--pad);
+ --rim-deep:#4d301d;--rim-light:#ffdf8b;--rim-middle:#bf7c33;--rim-shine:#fff6c5;
+ --inlay-light:var(--surface);--inlay-dark:var(--shade);
+}
+.frameArt{
+ position:absolute;top:var(--pad);left:var(--pad);pointer-events:none;overflow:visible;
+ width:calc(100% - 2 * var(--pad));height:calc(100% - 2 * var(--pad));
+}
+.rimShadow{filter:drop-shadow(0 8px 9px #00121c85)}
+.corner{filter:drop-shadow(0 2px 2px #001d25)}
+#board,#fx{position:absolute;inset:var(--pad);overflow:hidden;clip-path:url(#playable)}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);touch-action:none}
 .cell{position:relative;width:100%;height:100%;padding:0;min-height:0;min-width:0;border:0;border-radius:0;background:var(--light);box-shadow:inset 0 0 0 1px #ffffff08,inset 0 0 15px #00182838;touch-action:none}
 .cell.dark{background:var(--dark)}
 .cell:focus-visible{outline-offset:-4px}
@@ -67,7 +72,7 @@ button.primary{background:linear-gradient(#ffe7a0 0%,#ffd674 40%,#efae45 100%);c
 .chosen:after,.hinted:after{border:3px solid #fff2a0;background:#ffeb7322;box-shadow:inset 0 0 20px #ffc83fb3,0 0 6px #ffe482;z-index:1}
 .hinted:after{animation:pulse .75s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.4}to{opacity:1}}
-#fx{pointer-events:none;overflow:visible}#fx i{position:absolute;background:#fff9ba;box-shadow:0 0 9px #ffbc26;border-radius:50%;width:1.2%;height:1.2%;margin:-.6%}
+#fx{pointer-events:none}#fx i{position:absolute;background:#fff9ba;box-shadow:0 0 9px #ffbc26;border-radius:50%;width:1.2%;height:1.2%;margin:-.6%}
 #toast{pointer-events:none;position:absolute;left:50%;bottom:6%;transform:translate(-50%,7px);text-align:center;opacity:0;background:#021f2df2;border:1px solid #dabc74;border-radius:16px;font-weight:550;padding:12px 18px;max-width:92%;width:max-content;transition:opacity .18s,transform .18s;font-size:clamp(14px,2svh,17px);box-shadow:0 5px 15px #00131b88}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 dialog{font-family:var(--serif);width:min(470px,94vw);max-height:91svh;padding:30px;color:#e1f1eb;font-size:16px;line-height:1.4;scrollbar-width:thin}
@@ -81,7 +86,7 @@ dialog h1{font-size:30px}dialog p{margin:16px 0}dialog .close{position:absolute;
 #fx i.fragment{background:var(--shell-tint);box-shadow:0 0 6px var(--shell-shade);border-radius:20% 65% 25% 60%;width:1.55%;height:1.35%}
 :is([data-biome=desert],[data-biome=cave],[data-biome=volcano],[data-biome=ice]) #fx i.fragment{border-radius:2px;rotate:40deg}
 [data-biome=sky] #fx i.fragment{border-radius:50%}
-#fx{overflow:hidden}.flash{position:absolute;pointer-events:none;border-radius:50%;background:linear-gradient(#fefab0,#fff,#fefab0);box-shadow:0 0 16px 5px #ffe672}
+.flash{position:absolute;pointer-events:none;border-radius:50%;background:linear-gradient(#fefab0,#fff,#fefab0);box-shadow:0 0 16px 5px #ffe672}
 .flash.row{height:1.1%;width:200%}.flash.col{width:1.1%;height:200%}.flash.boom{width:44%;height:44%;background:radial-gradient(transparent,#ffedaa)}
 /* Keep the board and controls inside the visible part of the screen. */
 :root{
@@ -394,18 +399,10 @@ body[data-biome=pharmacy]{
 }
 body[data-biome=pharmacy] .panel{background:radial-gradient(ellipse at top,#31747973,transparent 70%),linear-gradient(140deg,var(--surface),var(--shade))}
 body[data-biome=pharmacy] .frame{
- background:linear-gradient(135deg,#f7ffff,#6296a6 18%,#eafefc 42%,#6596a1 68%,#d2fafa);
- box-shadow:0 18px 45px #00121c99,0 4px 0 #265367,0 0 0 2px #103442;
+ --rim-deep:#103442;--rim-light:#d2fafa;--rim-middle:#6296a6;--rim-shine:#f7ffff;
+ --inlay-light:#1b777a;--inlay-dark:#0a344a;
 }
-body[data-biome=pharmacy] .frame:before{
- inset:2px;background:linear-gradient(135deg,#1b777a,#0a344a 45%,#145b68);box-shadow:inset 0 0 4px #012e40;
-}
-body[data-biome=pharmacy] #board{box-shadow:0 0 0 1px #b6f4f161,0 0 0 3px #062e40}
-body[data-biome=pharmacy] .pulseLine{
- display:block;position:absolute;left:40%;top:-.16%;width:20%;height:2.67%;color:#b6ffef;
- filter:drop-shadow(0 0 2px #4affda);pointer-events:none;
-}
-body[data-biome=pharmacy] .pulseLine.lower{top:auto;bottom:-.16%}
+body[data-biome=pharmacy] .pulseLine{display:block;color:#b6ffef;filter:drop-shadow(0 0 2px #4affda)}
 body[data-biome=pharmacy] .blister{filter:drop-shadow(0 2px 2px #021d38ac)}
 body[data-biome=pharmacy] .cell.frozen .piece,body[data-biome=pharmacy] #shellSample .piece{inset:21%;filter:drop-shadow(0 2px 2px #001829)}
 body[data-biome=pharmacy] button:not(.cell){border-color:var(--edge)}
@@ -428,14 +425,9 @@ body[data-biome=holiday] .panel{
  background:radial-gradient(ellipse at 50% -50%,#778dcc6b,transparent 82%),linear-gradient(150deg,#253a69,#131c44 90%);
 }
 body[data-biome=holiday] .frame{
- background:linear-gradient(125deg,#fff9dd 3%,#b78350 23%,#ffe996 49%,#bf753b 76%,#ffeeac);
- box-shadow:0 16px 36px #05102bab,0 4px 0 #56304a,0 0 0 2px #211a38
+ --rim-deep:#551a36;--rim-light:#ffe996;--rim-middle:#c78445;--rim-shine:#fff9dd;
+ --inlay-light:#ac2543;--inlay-dark:#5d203b;
 }
-body[data-biome=holiday] .frame:before{background:linear-gradient(135deg,#5d203b,#ac2543 42%,#611d37 78%);box-shadow:inset 0 0 3px #2d0520}
-body[data-biome=holiday] #board{box-shadow:0 0 0 1px #ffe5a2,0 0 0 2px #4f0f2e}
-body[data-biome=holiday] .corner{width:11%;height:11%;left:auto}
-body[data-biome=holiday] .corner:nth-of-type(odd){left:-.8%}
-body[data-biome=holiday] .corner:nth-of-type(even){right:-.8%}
 body[data-biome=holiday] .ribbon{filter:drop-shadow(0 2px 2px #11072a99)}
 body[data-biome=holiday] :is(.cell.frozen,#shellSample) .piece{
  inset:20% 18% 16% 18%;filter:drop-shadow(0 2px 3px #111527)
@@ -445,16 +437,9 @@ body[data-biome=holiday] .track i{background:linear-gradient(#ffecac,#f69c3e)}
 body[data-biome=holiday] .logo{filter:drop-shadow(0 2px 5px #060f2b)}
 body[data-biome=holiday] #fx i.fragment{border-radius:5% 65%;background:linear-gradient(135deg,#ffb461,#ff495f 60%,#db0029)}
 .fairyLights{display:none}
-body[data-biome=holiday] .fairyLights{display:block;position:absolute;top:.1%;left:9%;height:2.2%;width:82%;pointer-events:none}
-body[data-biome=holiday] .fairyLights.bottom{top:auto;bottom:.1%}
-.fairyLights:before,.fairyLights:after{
- content:"";position:absolute;inset:0 0 0 0;
- background:radial-gradient(circle at 25% 50%,#fffee8 0 5%,#ffdd71 6% 8%,#ffaf4177 10%,#ff972100 21%) 0 0/16.6667% 100% repeat-x;
- filter:drop-shadow(0 0 3px #fff998);animation:candleGlow 2.5s ease-in-out infinite alternate;
-}
-.fairyLights:after{background-position:10% 0;animation-delay:-2.5s}
-.fairyLights.bottom:before{animation-delay:-1.6s}
-.fairyLights.bottom:after{animation-delay:-4.1s}
+body[data-biome=holiday] .fairyLights{display:block;filter:drop-shadow(0 0 4px #fff998)}
+.fairyLights path{animation:candleGlow 2.5s ease-in-out infinite alternate}
+.fairyLights path+path{animation-delay:-2.5s}
 @keyframes candleGlow{from{opacity:.48}to{opacity:1}}
 [data-biome=holiday] .motes i{
  top:-6%!important;animation-name:fall;animation-direction:normal;
@@ -511,7 +496,6 @@ body[data-biome=cats] #fx i.fragment{background:linear-gradient(135deg,#caffee,#
 body[data-biome=cats] #kitties{display:block}
 body[data-biome=cats] .motes i{opacity:.6;width:2px;height:2px}
 body[data-biome=cats] .shell.yarn{filter:drop-shadow(0 1px 2px #06182e9e)}
-body[data-biome=cats] .corner{width:11.7%;height:11.7%}
 body[data-biome=cats] .cell .p2,body[data-biome=cats] .cell .p3{inset:5%}
 body[data-biome=cats] .cell .p2{filter:drop-shadow(0 0 1px #ffd694) drop-shadow(0 3px 2px #10163080)}
 body[data-biome=cats] .cell .p4,body[data-biome=cats] .cell .p5{inset:7%}
@@ -541,10 +525,7 @@ body[data-biome=cats] .cell .p1{inset:8%}
  body[data-biome=cats] main{min-height:calc(var(--H) - clamp(72px,12svh,115px));padding:6px 0 12px}
 }
 
-/* The frame stays square. Cutouts keep their grid positions but cannot take input. */
-#board:has(.hole){
- background:radial-gradient(ellipse at 50% 40%,#28636e21,#060f2099),linear-gradient(#03152992,#07172cb8),var(--scene) var(--focus) center/cover,var(--shade)
-}
+/* Inactive cells occupy their original grid slots, leaving the scene visible. */
 .cell.hole{visibility:hidden;pointer-events:none}
 .cell[data-mark=painted]{background:linear-gradient(140deg,#ffd57966,#ffc32935),var(--surface);box-shadow:inset 0 0 0 1px #ffde8375}
 .cell[data-mark=painted]:before{content:'';width:12%;aspect-ratio:1;position:absolute;left:5%;top:5%;background:#fff1a3;border-radius:50%;box-shadow:0 0 7px #f8c43a}
@@ -632,9 +613,11 @@ body[data-biome=cats] .cell .p1{inset:8%}
 #detail .primary{margin-top:20px}
 .earnedBanner{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:bold;color:#ffe4a5;margin:12px auto;line-height:1.1}
 .earnedBanner .medallion{width:52px;flex:none;animation:emerge .6s ease-out both}
-.frame.decorated{background:linear-gradient(125deg,#fff7c9,var(--stone) 13%,var(--setting) 32%,var(--stone) 57%,var(--setting) 81%,#fff9ac) !important;box-shadow:0 0 0 1px var(--stone),0 4px 0 var(--setting),0 0 20px var(--setting),0 16px 30px #00142399}
-.frame.decorated:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:5%;box-shadow:inset 0 0 0 2px var(--stone)}
-.frame.decorated #board{box-shadow:0 0 0 1px var(--stone),0 0 7px var(--setting)}
+body[data-biome] .frame.decorated{
+ --rim-light:var(--stone);--rim-middle:var(--setting);--rim-deep:var(--setting);
+ --inlay-light:var(--setting);--rim-shine:#fffacd;
+}
+.frame.decorated .rimShadow{filter:drop-shadow(0 0 7px var(--setting)) drop-shadow(0 9px 9px #00121c88)}
 @media(max-width:525px){
  #album{padding:22px 12px 14px}
  #albumTitle{font-size:24px}

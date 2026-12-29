@@ -430,7 +430,7 @@ function check(persist=true,checkpoint=false){
  if(persist)return save(checkpoint);
 }
 function renderLevel(){
- clearChoice();place=enterPlace(state.level);draw();goals(true);journeyHeader();
+ clearChoice();place=enterPlace(state.level);fitFrame(state.shape);draw();goals(true);journeyHeader();
  const first=state.b.findIndex(t=>!blocked(t));
  for(const i of ids)cells[i].tabIndex=i===first?0:-1;
 }

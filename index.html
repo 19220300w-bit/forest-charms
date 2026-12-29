@@ -86,7 +86,7 @@
  <path d="M11 6.6H15V11H19.4V15H15V19.4H11V15H6.6V11H11Z" fill="#f3ffff"/>
 </symbol>
 <symbol id="cardiogram" viewBox="0 0 180 24">
- <path d="M1 13H56L62 10 67 13H74L80 18 87 2 94 22 101 9 107 13H117L122 10 127 13H179" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/>
+ <path d="M1 13H56L62 10 67 13H74L80 18 87 2 94 22 101 9 107 13H117L122 10 127 13H179" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"/>
 </symbol>
 <symbol id="corner" viewBox="0 0 60 60"><g fill="url(#gold)" stroke="#654420" stroke-width=".8"><path d="M6 28Q2 3 27 7Q13 17 6 28"/><path d="M15 15Q28 4 52 8Q42 15 15 15M15 15Q3 29 8 52Q16 40 15 15"/><path d="M12 13Q24 12 29 28Q15 25 12 13"/></g><path d="M9 9L25 25M14 14L39 10M14 14L10 39" stroke="#96622d" stroke-width="1" fill="none"/><circle cx="10" cy="10" r="4" stroke="#ffe49b" fill="#38a98c"/></symbol>
 <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></symbol>
@@ -202,11 +202,45 @@
 <button id="helper1" class="companion white" aria-haspopup="dialog"><i aria-hidden="true"></i><small></small></button>
 <button class="primary" id="tip"><svg><use href="#hint"/></svg>Подсказка</button><button id="mix"><svg><use href="#shuffle"/></svg>Перемешать</button></div>
 </aside>
-<div class="frame"><div id="board" role="group" aria-label="Игровое поле 8 на 8"></div>
-<svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg><svg class="corner"><use href="#corner"/></svg>
-<svg class="pulseLine" aria-hidden="true"><use href="#cardiogram"/></svg>
-<svg class="pulseLine lower" aria-hidden="true"><use href="#cardiogram"/></svg>
-<div class="fairyLights" aria-hidden="true"></div><div class="fairyLights bottom" aria-hidden="true"></div>
+<div class="frame">
+<svg class="frameArt" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true">
+ <defs>
+  <path id="rimGuide"/>
+  <clipPath id="playable" clipPathUnits="objectBoundingBox"><path transform="scale(.00125)"/></clipPath>
+  <linearGradient id="rimMetal" x2="1" y2=".73">
+   <stop stop-color="var(--rim-light)"/><stop offset=".17" stop-color="var(--rim-middle)"/>
+   <stop offset=".33" stop-color="var(--rim-shine)"/><stop offset=".49" stop-color="var(--rim-light)"/>
+   <stop offset=".65" stop-color="var(--rim-middle)"/><stop offset=".84" stop-color="var(--rim-shine)"/>
+   <stop offset="1" stop-color="var(--rim-middle)"/>
+  </linearGradient>
+  <linearGradient id="rimEnamel" x2=".22" y2="1">
+   <stop stop-color="var(--inlay-light)"/><stop offset=".64" stop-color="var(--inlay-dark)"/>
+   <stop offset="1" stop-color="var(--inlay-light)"/>
+  </linearGradient>
+ </defs>
+ <g stroke-linejoin="round" fill="none">
+  <use href="#rimGuide" class="rimShadow" transform="translate(0 4)" stroke="var(--rim-deep)" stroke-width="40" fill="var(--shade)"/>
+  <use href="#rimGuide" stroke="var(--rim-deep)" stroke-width="41"/>
+  <use href="#rimGuide" stroke="url(#rimMetal)" stroke-width="37"/>
+  <use href="#rimGuide" stroke="var(--rim-shine)" stroke-opacity=".74" stroke-width="26"/>
+  <use href="#rimGuide" stroke="var(--rim-deep)" stroke-width="23"/>
+  <use href="#rimGuide" stroke="url(#rimEnamel)" stroke-width="19"/>
+  <use href="#rimGuide" stroke="var(--rim-deep)" stroke-width="8"/>
+  <use href="#rimGuide" stroke="var(--rim-light)" stroke-width="4.5" fill="var(--shade)"/>
+ </g>
+</svg>
+<div id="board" role="group" aria-label="Игровое поле 8 на 8"></div>
+<svg class="frameArt ornaments" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true">
+ <g class="fairyLights" fill="none" stroke-linecap="round" stroke-width="9">
+  <path stroke="#fff7c6"/><path stroke="#ffcf70"/>
+ </g>
+ <g class="pulseLine"><use href="#cardiogram" width="180" height="24"/></g>
+ <g class="pulseLine"><use href="#cardiogram" width="180" height="24"/></g>
+ <g class="corner"><use href="#corner" x="-22" y="-22" width="69" height="69"/></g>
+ <g class="corner"><use href="#corner" x="-22" y="-22" width="69" height="69"/></g>
+ <g class="corner"><use href="#corner" x="-22" y="-22" width="69" height="69"/></g>
+ <g class="corner"><use href="#corner" x="-22" y="-22" width="69" height="69"/></g>
+</svg>
 <div id="fx"></div><div id="toast" role="status"></div></div></main>
 <dialog id="album" aria-labelledby="albumTitle">
   <button class="close" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
@@ -312,6 +346,7 @@
 <script src="./core.js"></script>
 <script src="./biomes.js"></script>
 <script src="./journey.js"></script>
+<script src="./frame.js"></script>
 <script src="./game.js"></script>
 <script src="./saves.js"></script>
 <script src="./progress.js"></script>
